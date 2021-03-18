@@ -61,6 +61,15 @@ class LongevityConfigMixin(BaseModel):
             Example: minimum_nemesis_to_execute: 5
         """,
     )
+    cdc_replication_rounds_num: int = SctField(
+        ge=1,
+        description="""
+            Number of rounds that cdc_replication_test.CDCReplicationTest.test_replication_longevity runs.
+            Each round runs gemini_cmd and the nemesis, then compares the replica table with the master table.
+            An integer, 1 or more.
+            Example: cdc_replication_rounds_num: 9
+        """,
+    )
     compaction_strategy: String = SctField(
         description="Compaction strategy to use for pre-created schema",
     )

@@ -1,19 +1,51 @@
+test_metadata:
+  description: >-
+    CDC replication longevity test. Runs 9 rounds of 30 minutes of gemini writes
+    to a CDC-enabled table on a 6-node master cluster, while the scylla-cdc-java
+    replicator copies the changes to a 3-node replica cluster and a
+    CategoricalMonkey nemesis disrupts the master. After each round the test
+    checks that the replica table matches the master table, then truncates both.
+  test_type: cdc
+  tier: ondemand
+  duration_class: medium
+  supported_backends:
+    - aws
+  stress_tools:
+    - gemini
+  workload: cdc
+  features:
+    - cdc
+  team_ownership: scylladb/testing-infrastructure
 test_duration: 900
 
 user_prefix: 'cdc-replication-longevity'
 db_type: mixed_scylla
 
-n_db_nodes: 3
-instance_type_db: 'i4i.large'
+n_db_nodes: 6
+sizing_db:  # no OCI match (DenseIO min 16 vCPUs)
+  vcpu: 8
+  memory: '>=64'
+  arch: x86_64
+  local_disk_gb: '>=1500'
 
-n_test_oracle_db_nodes: 1
-instance_type_db_oracle: 'i8g.large'
+n_test_oracle_db_nodes: 3
+sizing_db_oracle:  # no OCI match (DenseIO min 16 vCPUs)
+  vcpu: 8
+  memory: '>=64'
+  arch: x86_64
+  local_disk_gb: '>=1500'
 
 n_loaders: 1
-instance_type_loader: 'c6i.large'
+sizing_loader:
+  vcpu: 16
+  memory: '>=32'
+  arch: x86_64
 
+n_monitor_nodes: 1
 
+# cdc_replication_test builds this nemesis with its own weights, see CDC_REPLICATION_NEMESIS_WEIGHTS.
 nemesis_class_name: 'CategoricalMonkey'
+nemesis_interval: 5
 
 extra_network_interface: True
 
@@ -27,3 +59,5 @@ gemini_cmd: |
 
 gemini_table_options:
   - "cdc = {'enabled': true, 'ttl': 0}"
+
+cdc_replication_rounds_num: 9

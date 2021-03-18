@@ -1,22 +1,51 @@
+test_metadata:
+  description: >-
+    CDC replication test of the preimage mode. gemini writes to a table with CDC
+    and full preimage on a 6-node master cluster for 15 minutes while the
+    scylla-cdc-java replicator copies the changes to a 3-node replica cluster in
+    preimage mode, a CategoricalMonkey nemesis disrupts the master and a node
+    joins it. The test then checks that the replica table matches the master
+    table.
+  test_type: cdc
+  tier: ondemand
+  duration_class: short
+  supported_backends:
+    - aws
+  stress_tools:
+    - gemini
+  workload: cdc
+  features:
+    - cdc
+  team_ownership: scylladb/testing-infrastructure
 test_duration: 120
 
 user_prefix: 'cdc-replication-gemini'
 db_type: mixed_scylla
 
-n_db_nodes: 3
-instance_type_db: 'i4i.large'
+n_db_nodes: 6
+sizing_db:  # no OCI match (DenseIO min 16 vCPUs)
+  vcpu: 2
+  memory: '>=16'
+  arch: x86_64
+  local_disk_gb: '>=375'
 
-n_test_oracle_db_nodes: 1
-instance_type_db_oracle: 'i8g.large'
+n_test_oracle_db_nodes: 3
+sizing_db_oracle:  # no OCI match (DenseIO min 16 vCPUs)
+  vcpu: 8
+  memory: '>=64'
+  arch: x86_64
+  local_disk_gb: '>=1500'
 
 n_loaders: 1
-instance_type_loader: 'c6i.large'
+sizing_loader:
+  vcpu: 16
+  memory: '>=32'
+  arch: x86_64
 
-n_monitor_nodes: 0
-# instance_type_monitor: 't3.small'
+n_monitor_nodes: 1
 
-nemesis_class_name: "SisyphusMonkey"
-nemesis_selector: 'RandomInterruptionNetworkMonkey'
+# cdc_replication_test builds this nemesis with its own weights, see CDC_REPLICATION_NEMESIS_WEIGHTS.
+nemesis_class_name: 'CategoricalMonkey'
 nemesis_interval: 1
 # Required by the nemesis:
 extra_network_interface: true
@@ -27,6 +56,7 @@ gemini_cmd: |
   --duration 15m
   --concurrency 1
   --mode write
+  --request-timeout 1m
   --cql-features basic
   --max-mutation-retries 100
   --max-mutation-retries-backoff 100ms

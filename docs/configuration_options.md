@@ -38,7 +38,7 @@ concerns first, then one page per backend, then one per test type.
 
 ## Groups
 
-558 options across 29 groups.
+559 options across 29 groups.
 
 | Group | Options | What it covers |
 |---|---:|---|
@@ -63,7 +63,7 @@ concerns first, then one page per backend, then one per test type.
 | [Baremetal backend](configuration_options/baremetal-backend.md) | 7 | Running against pre-existing hosts that SCT does not provision. |
 | [Scylla Cloud (xcloud) backend](configuration_options/scylla-cloud-xcloud-backend.md) | 12 | Clusters provisioned through the Scylla Cloud API, including the legacy siren `cloud_*` options. |
 | [Minicloud](configuration_options/minicloud.md) | 26 | Minicloud is an AWS-API-compatible environment rather than a cloud of its own: it runs with the `aws`, `gce` or `azure`... |
-| [Longevity tests](configuration_options/longevity-tests.md) | 14 | Options specific to long-running longevity test scenarios. |
+| [Longevity tests](configuration_options/longevity-tests.md) | 15 | Options specific to long-running longevity test scenarios. |
 | [Performance regression tests](configuration_options/performance-regression-tests.md) | 21 | Throughput/latency measurement runs, including gradual-throughput steps and HDR histogram settings. |
 | [Upgrade tests](configuration_options/upgrade-tests.md) | 20 | Rolling upgrade and rollback scenarios: target versions and the load applied across the upgrade. |
 | [Grow cluster tests](configuration_options/grow-cluster-tests.md) | 2 | Scaling the cluster up and down during a test. |
@@ -157,6 +157,7 @@ concerns first, then one page per backend, then one per test type.
 | [`cassandra_stress_population_size`](configuration_options/grow-cluster-tests.md#cassandra_stress_population_size) | `SCT_CASSANDRA_STRESS_POPULATION_SIZE` | [Grow cluster tests](configuration_options/grow-cluster-tests.md) |
 | [`cassandra_stress_threads`](configuration_options/grow-cluster-tests.md#cassandra_stress_threads) | `SCT_CASSANDRA_STRESS_THREADS` | [Grow cluster tests](configuration_options/grow-cluster-tests.md) |
 | [`cassandra_version`](configuration_options/auxiliary-db-cluster-oracle-cassandra.md#cassandra_version) | `SCT_CASSANDRA_VERSION` | [Auxiliary DB cluster (oracle / Cassandra)](configuration_options/auxiliary-db-cluster-oracle-cassandra.md) |
+| [`cdc_replication_rounds_num`](configuration_options/longevity-tests.md#cdc_replication_rounds_num) | `SCT_CDC_REPLICATION_ROUNDS_NUM` | [Longevity tests](configuration_options/longevity-tests.md) |
 | [`client_encrypt`](configuration_options/scylla-installation-and-configuration.md#client_encrypt) | `SCT_CLIENT_ENCRYPT` | [Scylla installation and configuration](configuration_options/scylla-installation-and-configuration.md) |
 | [`client_encrypt_mtls`](configuration_options/scylla-installation-and-configuration.md#client_encrypt_mtls) | `SCT_CLIENT_ENCRYPT_MTLS` | [Scylla installation and configuration](configuration_options/scylla-installation-and-configuration.md) |
 | [`cloud_cluster_id`](configuration_options/scylla-cloud-xcloud-backend.md#cloud_cluster_id) | `SCT_CLOUD_CLUSTER_ID` | [Scylla Cloud (xcloud) backend](configuration_options/scylla-cloud-xcloud-backend.md) |

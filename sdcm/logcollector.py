@@ -1504,6 +1504,8 @@ class BaseSCTLogCollector(LogCollector):
         # hydra's builder <-> runner transport watchdog samples (SCT-1044). The runner appends one
         # sample every few minutes. The console gets only the anomalous ones and a periodic sample.
         FileLog(name="hydra-watchdog.log", search_locally=True),
+        FileLog(name="master-table", search_locally=True),
+        FileLog(name="replica-table", search_locally=True),
     ]
     cluster_log_type = "sct-runner-events"
     cluster_dir_prefix = "sct-runner-events"
