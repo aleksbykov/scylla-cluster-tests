@@ -461,7 +461,6 @@ class TestBaseNodeGetScyllaVersion:
 
     def test_scylla_enterprise(self):
         """An enterprise build gives its release version and a detailed version with build-id."""
-        self.node.is_enterprise = True
         self.node.remoter = VersionDummyRemote(
             self,
             (
@@ -474,7 +473,6 @@ class TestBaseNodeGetScyllaVersion:
 
     def test_scylla_enterprise_no_scylla_binary(self):
         """Without a binary on an enterprise product, the version comes from the scylla-enterprise rpm."""
-        self.node.is_enterprise = True
         self.node.is_product_enterprise = True
         self.node.remoter = VersionDummyRemote(
             self,

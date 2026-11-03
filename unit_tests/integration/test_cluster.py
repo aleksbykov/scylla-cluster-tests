@@ -313,10 +313,7 @@ def test_get_tables_with_sstable_folder(docker_scylla, params, events):
             has stopped creating snapshots for virtual tables.
             hence we need to filter them out when compare tables to snapshot content.
             """
-            if docker_scylla.is_enterprise:
-                return ComparableScyllaVersion(docker_scylla.scylla_version) >= "2024.3.0-dev"
-            else:
-                return ComparableScyllaVersion(docker_scylla.scylla_version) >= "6.3.0-dev"
+            return ComparableScyllaVersion(docker_scylla.scylla_version) >= "2024.3.0-dev"
 
         ks_cf = [k_c.replace('"', "") for k_c in cluster.get_any_ks_cf_list(docker_scylla, filter_empty_tables=False)]
         if is_virtual_tables_get_snapshot():

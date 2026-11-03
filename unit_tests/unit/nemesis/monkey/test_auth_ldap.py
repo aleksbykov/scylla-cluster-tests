@@ -28,7 +28,6 @@ pytestmark = pytest.mark.usefixtures("events")
 def runner(base_runner):
     """``base_runner`` with its two nodes as the whole cluster."""
     base_runner.cluster.nodes = base_runner.cluster.data_nodes
-    base_runner.cluster.nodes[0].is_enterprise = True
     base_runner._nemesis_stress_failure_handler = MagicMock()
     return base_runner
 

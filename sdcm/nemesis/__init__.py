@@ -229,7 +229,7 @@ class NemesisBaseClass(NemesisFlags, ABC):
 
         Use ONLY for conditions that do not change during the test run:
           - Test config, backend, or product edition
-            (e.g. cluster.params.get(...), _is_it_on_kubernetes(), node.is_enterprise)
+            (e.g. cluster.params.get(...), _is_it_on_kubernetes())
           - Scylla version, feature flags, or cluster-uniform node attributes
             (e.g. ComparableScyllaVersion checks, is_tablets_feature_enabled(), node.distro)
 
@@ -2153,10 +2153,7 @@ class NemesisRunner:
             has stopped creating snapshots for virtual tables.
             hence we need to filter them out when compare tables to snapshot content.
             """
-            if self.target_node.is_enterprise:
-                return ComparableScyllaVersion(self.target_node.scylla_version) >= "2024.3.0-dev"
-            else:
-                return ComparableScyllaVersion(self.target_node.scylla_version) >= "6.3.0-dev"
+            return ComparableScyllaVersion(self.target_node.scylla_version) >= "2024.3.0-dev"
 
         def get_ks_cf():
             """Return the "ks.table" names expected in a '-kc' or full snapshot.
@@ -2328,13 +2325,11 @@ class NemesisRunner:
             clear_snapshots([self.target_node], snapshot_name)
 
     # NOTE: '2023.1.rc0' is set in advance, not guaranteed to match when appears
-    @scylla_versions(("4.6.rc0", None), ("2023.1.rc0", None))
+    @scylla_versions(("2023.1.rc0", None))
     def disrupt_show_toppartitions(self):
-        # NOTE: new API is supported only starting with Scylla 4.6
-        #       In Scylla 4.5 it exists but disabled.
         return self._disrupt_show_toppartitions(allow_new_api=True)
 
-    @scylla_versions(("4.3.rc1", "4.5"), ("2020.1.rc0", "2022.1"))
+    @scylla_versions(("2020.1.rc0", "2022.1"))
     def disrupt_show_toppartitions(self):  # noqa: F811 - @scylla_versions picks one by version
         return self._disrupt_show_toppartitions(allow_new_api=False)
 
@@ -2794,9 +2789,6 @@ class NemesisRunner:
         reduce categories by excluding DML and QUERY,
         verify DDL are logged in audit log correctly. Leaves audit log enabled this way.
         """
-        if not self.target_node.is_enterprise:
-            raise UnsupportedNemesis("Auditing feature is only supported by Scylla Enterprise")
-
         if store == "syslog" and self._is_it_on_kubernetes():
             # generally syslog is not supported on K8S because of different log line format
             raise UnsupportedNemesis("syslog store is not supported on Kubernetes scylladb/scylla-operator#1299")

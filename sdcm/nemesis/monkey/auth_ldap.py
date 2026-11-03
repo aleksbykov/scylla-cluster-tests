@@ -21,11 +21,9 @@ from sdcm.utils.ldap import SASLAUTHD_AUTHENTICATOR, LdapServerType
 
 
 def ldap_authorization_precheck(runner, node) -> str | None:
-    """Skip reason when the cluster does not run with LDAP authorization on Scylla Enterprise."""
+    """Skip reason when the cluster does not run with LDAP authorization."""
     if not runner.cluster.params.get("use_ldap_authorization"):
         return "Cluster is not configured to run with LDAP authorization, hence skipping"
-    if not node.is_enterprise:
-        return "Cluster is not enterprise. LDAP is supported only for enterprise. Skipping"
     return None
 
 
@@ -126,11 +124,9 @@ class SwitchBetweenPasswordAuthAndSaslauthdAuth(NemesisBaseClass):
     config_changes = True
 
     def precheck(self, node) -> str | None:
-        """Require the saslauthd environment on Scylla Enterprise."""
+        """Require the saslauthd environment."""
         if not self.runner.cluster.params.get("prepare_saslauthd"):
             return "SaslauthdAuthenticator can't work without saslauthd environment"
-        if not node.is_enterprise:
-            return "SaslauthdAuthenticator is only supported by Scylla Enterprise"
         return None
 
     def disrupt(self):

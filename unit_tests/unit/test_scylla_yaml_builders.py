@@ -480,7 +480,6 @@ class DummyNode(BaseNode):
     """BaseNode with fixed IPs, two network interfaces and an in-memory scylla.yaml, with remote work stubbed out."""
 
     _system_log = None
-    is_enterprise = False
     distro = Distro.CENTOS7
 
     def __init__(self, node_num: int, parent_cluster, base_logdir: str):
