@@ -7311,6 +7311,8 @@ class BaseScyllaCluster:
         With from_source, the daemon is built on the node from the `version` git tag instead, for versions
         that have no release RPM for the node's architecture. The script is wrapped in double quotes and
         expanded by the node's login shell first, so it uses literal paths and no shell variables.
+        The Scylla machine image mounts /tmp noexec, so the toolchain, TMPDIR (rustup-init's download,
+        cargo install's build directory) and the output all live under /opt/clockbound-build.
         """
         start_daemon = dedent("""\
             systemctl disable --now chrony || true
@@ -7337,23 +7339,23 @@ class BaseScyllaCluster:
             """)
         if from_source:
             node.install_package("gcc" if node.distro.is_rhel_like else "gcc libc6-dev")
-            rustup_init = curl_with_retry(
-                "https://sh.rustup.rs", output="/tmp/clockbound-build/rustup-init.sh", fail_early=True
-            )
+            build_dir = "/opt/clockbound-build"
+            build_env = f"TMPDIR={build_dir}/tmp RUSTUP_HOME={build_dir}/rustup CARGO_HOME={build_dir}/cargo"
+            rustup_init = curl_with_retry("https://sh.rustup.rs", output=f"{build_dir}/rustup-init.sh", fail_early=True)
             build = dedent(f"""\
-                mkdir -p /tmp/clockbound-build
-                cd /tmp/clockbound-build
+                mkdir -p {build_dir}/tmp
+                cd {build_dir}
                 {rustup_init}
-                RUSTUP_HOME=/tmp/clockbound-build/rustup CARGO_HOME=/tmp/clockbound-build/cargo \\
-                    sh /tmp/clockbound-build/rustup-init.sh -y --no-modify-path --profile minimal \\
+                {build_env} \\
+                    sh {build_dir}/rustup-init.sh -y --no-modify-path --profile minimal \\
                     --default-toolchain {CLOCKBOUND_RUST_TOOLCHAIN}
-                RUSTUP_HOME=/tmp/clockbound-build/rustup CARGO_HOME=/tmp/clockbound-build/cargo \\
-                    /tmp/clockbound-build/cargo/bin/cargo install --locked \\
+                {build_env} \\
+                    {build_dir}/cargo/bin/cargo install --locked \\
                     --git https://github.com/aws/clock-bound --tag {version} \\
-                    --features daemon --bin clockbound --root /tmp/clockbound-build/out clock-bound
-                install -m 0755 /tmp/clockbound-build/out/bin/clockbound /usr/bin/clockbound
-                cd /tmp
-                rm -rf /tmp/clockbound-build
+                    --features daemon --bin clockbound --root {build_dir}/out clock-bound
+                install -m 0755 {build_dir}/out/bin/clockbound /usr/bin/clockbound
+                cd /
+                rm -rf {build_dir}
                 """)
             node.remoter.sudo(shell_script_cmd(build + start_daemon), verbose=True, timeout=1800)
             return
