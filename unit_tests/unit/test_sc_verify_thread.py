@@ -17,7 +17,7 @@ import pytest
 
 from sdcm.sct_events import Severity
 from sdcm.stress import sc_verify_thread
-from sdcm.stress.sc_verify_thread import ScVerifyThread, count_illegal, setup_guard_errors
+from sdcm.stress.sc_verify_thread import ScVerifyThread, count_illegal, count_unchecked, setup_guard_errors
 
 PROFILE = "/tmp/sc-verify-profile-default.yaml"
 LOADER_1 = f"cql-stress-sc-verify --profile {PROFILE} --mode both --pop seq=0..2047 --bulk-pop seq=1099511627776..1099522113535 --duration 240m"
@@ -89,6 +89,17 @@ SCV {"t":"end","exit":0}
 """
 
     assert count_illegal(output) == 2
+
+
+def test_count_unchecked():
+    output = """SCV {"t":"checked","file":"1","ok":3,"illegal":0,"unknown":2,"check_ms":900000,"row_max_ms":null,"killed":true}
+SCV {"t":"skipped","file":"2","rows":5}
+SCV {"t":"skipped","file":"3","rows":5,"archive":"archive/3"}
+SCV {"t":"checked","file":"4","ok":5,"illegal":0,"unknown":0,"check_ms":40,"row_max_ms":3,"killed":false}
+"""
+
+    assert count_unchecked(output) == (10, 2)
+    assert count_unchecked('SCV {"t":"end","exit":0}') == (0, 0)
 
 
 class FakeEvent:
@@ -170,6 +181,17 @@ def make_thread(monkeypatch, tmp_path, calls, exited=0, stdout="", stress_cmds=(
     [
         pytest.param(0, 'SCV {"t":"end","exit":0}', Severity.NORMAL, id="clean"),
         pytest.param(0, 'SCV {"t":"checked","file":"2","ok":1,"illegal":1,"unknown":0}', Severity.ERROR, id="illegal"),
+        pytest.param(0, 'SCV {"t":"skipped","file":"2","rows":5}', Severity.WARNING, id="skipped"),
+        pytest.param(
+            0, 'SCV {"t":"checked","file":"2","ok":4,"illegal":0,"unknown":1}', Severity.WARNING, id="unknown"
+        ),
+        # A skipped row never lowers what an illegal one raised.
+        pytest.param(
+            0,
+            'SCV {"t":"skipped","file":"1","rows":5}\nSCV {"t":"checked","file":"2","ok":1,"illegal":1,"unknown":0}',
+            Severity.ERROR,
+            id="illegal-and-skipped",
+        ),
         pytest.param(1, "", Severity.CRITICAL, id="violation"),
         pytest.param(2, "", Severity.CRITICAL, id="setup"),
         pytest.param(3, "", Severity.CRITICAL, id="tool"),

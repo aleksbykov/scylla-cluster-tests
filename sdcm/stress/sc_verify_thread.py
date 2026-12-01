@@ -106,6 +106,19 @@ def count_illegal(output: str) -> int:
     return sum(json.loads(line[4:]).get("illegal", 0) for line in output.splitlines() if line.startswith(prefix))
 
 
+def count_unchecked(output: str) -> tuple[int, int]:
+    """Rows with no checker verdict: the `rows` of the `SCV skipped` lines and the `unknown` of the `SCV checked`
+    lines. They leave the exit code at 0 too.
+    """
+    skipped = unknown = 0
+    for line in output.splitlines():
+        if line.startswith('SCV {"t":"skipped"'):
+            skipped += json.loads(line[4:]).get("rows", 0)
+        elif line.startswith('SCV {"t":"checked"'):
+            unknown += json.loads(line[4:]).get("unknown", 0)
+    return skipped, unknown
+
+
 class ScVerifyThread(DockerBasedStressThread):
     DOCKER_IMAGE_PARAM_NAME = "stress_image.cql-stress-sc-verify"
 
@@ -162,6 +175,16 @@ class ScVerifyThread(DockerBasedStressThread):
                         retry=0,
                         timestamp_logs=True,
                     )
+                    skipped, unknown = count_unchecked(result.stdout)
+                    if skipped or unknown:
+                        event.severity = Severity.WARNING
+                        event.add_error(
+                            [
+                                f"{skipped} rows skipped (a full checker queue, or the end-of-run deadline) and "
+                                f"{unknown} rows unknown (the checker ran out of time or memory): they have no "
+                                "linearizability verdict"
+                            ]
+                        )
                     if illegal := count_illegal(result.stdout):
                         event.severity = Severity.ERROR
                         event.add_error(
