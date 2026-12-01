@@ -1,3 +1,5 @@
 # SCYLLADB-6474: write steps for the SC asymmetric 3/1/1 preferred_rack job: 100k op/s, then unthrottled.
-# List it after write_steps_p99_ladder_sc.yaml, which keeps 1,000 threads per loader and 15-minute steps.
+# List it after write_steps_p99_ladder_sc.yaml, which keeps the 15-minute steps.
+# 2,000 threads per loader: with 1,000 the unthrottled step stopped at ~718k op/s with the DB nodes at 80-86% CPU.
+perf_gradual_threads: {"write": 2000}
 perf_gradual_throttle_steps: {"write": ['100000', 'unthrottled']}

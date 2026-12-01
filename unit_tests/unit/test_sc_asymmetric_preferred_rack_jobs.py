@@ -171,7 +171,7 @@ def test_at_11_write_load_100k_then_unthrottled():
     config = resolve_job("write")
 
     assert config.get("n_loaders") == [4]
-    assert config.get("perf_gradual_threads")["write"] == [1000]
+    assert config.get("perf_gradual_threads")["write"] == [2000]
     assert config.get("perf_gradual_throttle_steps")["write"] == ["100000", "unthrottled"]
     assert config.get("perf_gradual_step_duration")["write"] == "15m"
 
