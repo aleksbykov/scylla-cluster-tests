@@ -266,15 +266,15 @@ def test_raft_transfer_snapshot_not_implemented_line_is_suppressed():
 
 def test_raft_transfer_snapshot_connection_closed_is_warning():
     """Both wordings of a snapshot transfer cut by a node going down. Scylla's raft_rpc reworded it in 09c68c0731;
-    run 274548f1 logged the new one at a node stop, and it became DATABASE_ERROR."""
+    the new one is run 274548f1's line verbatim, which became DATABASE_ERROR."""
     old = (
         "2023-03-01T10:00:00.000 db-node-1 !ERR | scylla[1234]  [shard 0: gms] raft - [7d2a1f0e-b8c1-11ed-9b55-"
         "6b1d0c1f0a55] Transferring snapshot to 3c9a7b52-1f6e-4a41-8e0a-2f0d1c3b4a55 failed with: "
         "seastar::rpc::remote_verb_error (connection is closed)"
     )
     new = (
-        "2026-11-20T12:32:55.000 longevity-sc-verify-100gb-4h-sc-ver-db-node-274548f1-5  !ERR | scylla[9182]  "
-        "[shard 3: gms] raft - [sc-01be54c2-d122-11f1-932e-9f0ffe1c6b6f] Transferring snapshot to "
+        "2026-11-20T13:56:45.334 longevity-sc-verify-100gb-4h-sc-ver-db-node-274548f1-5  !ERR | scylla[11646]  "
+        "[shard 0:main] raft - [sc-7df4937d-e4da-11f1-b58c-5a47faa9ce94] Transferring snapshot to "
         "d4f5b35a-f57a-4e32-9917-d91eb81dbb48 failed with: Failed to execute virtual future<raft::snapshot_reply> "
         "service::raft_rpc::send_snapshot(raft::server_id, const raft::install_snapshot &, seastar::abort_source &), "
         "destination d4f5b35a-f57a-4e32-9917-d91eb81dbb48: got error from node "
