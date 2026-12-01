@@ -181,12 +181,13 @@ DatabaseLogEvent.add_subevent_type(
     regex=r"storage_service - .*due to I\/O errors.*Disk error: std::system_error",
 )
 DatabaseLogEvent.add_subevent_type("STACKTRACE", severity=Severity.ERROR, regex=r"^(?!.*libabsl).*stacktrace")
-# scylladb/scylladb#12972
+# scylladb/scylladb#12972. raft_rpc words a closed connection as "Failed to execute ... send_snapshot ...: connection is
+# closed" since scylladb 09c68c0731; run 274548f1 logged it at a node stop.
 DatabaseLogEvent.add_subevent_type(
     "RAFT_TRANSFER_SNAPSHOT_ERROR",
     severity=Severity.WARNING,
-    regex=r"raft - \[[\w-]*\] Transferring snapshot to [\w-]* "
-    r"failed with: seastar::rpc::remote_verb_error \(connection is closed\)",
+    regex=r"raft - \[[\w-]*\] Transferring snapshot to [\w-]* failed with: "
+    r"(seastar::rpc::remote_verb_error \(connection is closed\)|Failed to execute .*send_snapshot.*: connection is closed)",
 )
 # SCYLLADB-2565: the raft groups of strongly consistent tablets cannot transfer a snapshot yet, and a stuck
 # migration retries it in a tight loop, hundreds of thousands of lines an hour. As events they put the event
