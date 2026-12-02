@@ -5,8 +5,10 @@ jenkinsfile is parsed, turned into the SCT environment, and resolved into an `SC
 under the linter's cloud-API stubs.
 """
 
+import dataclasses
 import functools
 import json
+import re
 import socket
 
 import pytest
@@ -167,13 +169,41 @@ def test_at_13_mixed_load_as_in_its_reference():
     assert config.get("perf_gradual_step_duration")["mixed"] == "30m"
 
 
-def test_at_11_write_load_100k_then_unthrottled():
+def test_at_11_write_load_unthrottled_on_six_loaders():
     config = resolve_job("write")
 
-    assert config.get("n_loaders") == [4]
-    assert config.get("perf_gradual_threads")["write"] == [2000]
-    assert config.get("perf_gradual_throttle_steps")["write"] == ["100000", "unthrottled"]
+    assert config.get("n_loaders") == [6]
+    assert config.get("perf_gradual_threads")["write"] == [1000]
+    assert config.get("perf_gradual_throttle_steps")["write"] == ["unthrottled"]
     assert config.get("perf_gradual_step_duration")["write"] == "15m"
+    # one command per loader: with fewer, loaders sit idle and the step's op rate is over-counted
+    ranges = [re.search(r"-pop seq=(\d+)\.\.(\d+)", cmd).groups() for cmd in config.get("stress_cmd_w")]
+    assert len(ranges) == 6
+    bounds = [int(bound) for pair in ranges for bound in pair]
+    assert bounds[0] == 1
+    assert bounds[-1] == 1610612736
+    assert all(bounds[i] + 1 == bounds[i + 1] for i in range(1, len(bounds) - 1, 2))
+
+
+def test_write_job_with_the_2_2_2_topology_file():
+    """The 2/2/2 run is the write job with the topology file swapped in test_config at trigger time."""
+    job = parse_jenkinsfile(NEW_JOBS["write"])
+    asymmetric = "configurations/strong_consistency/asymmetric_preferred_rack.yaml"
+    test_config = [
+        "configurations/strong_consistency/symmetric_2_2_2.yaml" if name == asymmetric else name
+        for name in job.test_config
+    ]
+    config = resolve_pipeline_config(build_env(dataclasses.replace(job, test_config=test_config)))
+    statements = config.get("pre_create_keyspace")
+
+    assert config.get("n_db_nodes") == [6]
+    assert config.get("simulated_racks") == 3
+    assert config.get("n_db_nodes_per_rack") == [2, 2, 2]
+    assert len(statements) == 1
+    assert "'us-east-1': ['RACK0', 'RACK1', 'RACK2']" in statements[0]
+    assert "consistency = 'global'" in statements[0]
+    assert "preferred_rack" not in statements[0]
+    assert config.get("n_loaders") == [6]
 
 
 def test_at_12_read_load_with_throttled_steps():

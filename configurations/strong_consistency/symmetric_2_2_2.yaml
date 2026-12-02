@@ -1,0 +1,10 @@
+# SC cluster for SCYLLADB-6474 with two db nodes in each of three simulated racks, the symmetric
+# counterpart of asymmetric_preferred_rack.yaml: the same rack-list keyspace without preferred_rack,
+# so the tablet leaders spread over all six nodes.
+# Run it through the 3/1/1 write job, with asymmetric_preferred_rack.yaml in test_config replaced by this file:
+# it comes after the prepare file, whose pre_create_keyspace it replaces.
+n_db_nodes: 6
+simulated_racks: 3
+n_db_nodes_per_rack: [2, 2, 2]
+
+pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND consistency = 'global' AND tablets = {'enabled': true};"]
