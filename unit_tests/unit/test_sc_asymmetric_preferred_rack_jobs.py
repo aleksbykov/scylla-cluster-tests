@@ -173,12 +173,14 @@ def test_at_11_write_load_unthrottled_on_six_loaders():
     config = resolve_job("write")
 
     assert config.get("n_loaders") == [6]
-    assert config.get("perf_gradual_threads")["write"] == [1000]
+    assert config.get("perf_gradual_threads")["write"] == [1500]
     assert config.get("perf_gradual_throttle_steps")["write"] == ["unthrottled"]
     assert config.get("perf_gradual_step_duration")["write"] == "15m"
     # one command per loader: with fewer, loaders sit idle and the step's op rate is over-counted
     ranges = [re.search(r"-pop seq=(\d+)\.\.(\d+)", cmd).groups() for cmd in config.get("stress_cmd_w")]
     assert len(ranges) == 6
+    # 6 loaders x 167 connections per shard keep each shard at about 1,000 connections, as with 4 x 250
+    assert all("connectionsPerShard=167" in cmd for cmd in config.get("stress_cmd_w"))
     bounds = [int(bound) for pair in ranges for bound in pair]
     assert bounds[0] == 1
     assert bounds[-1] == 1610612736
