@@ -1,0 +1,53 @@
+# The profile of c-s_feature_store_ec.yaml with a payload of about 1 KB: gaussian(900..1150,1024,50) in place of
+# gaussian(150..1100,330,100). The EC capacity job (logstor-feature-store-capacity-ec.yaml) writes with it.
+#
+# Regular Scylla (EC) baseline of c-s_logstor_feature_store.yaml: the same seeds, payload sizes and writes, on the
+# schema regular Scylla would use. Logstor allows no clustering columns, so the logstor profile makes every
+# (gamer, feature set, version) a partition of its own. Regular Scylla keeps a gamer's feature set versions as
+# clustering rows, newest first, and reads the newest version with LIMIT 1 without knowing which one it is.
+# c-s derives every column from the seed, so each seed is a new gamer partition with one row: a block of new seeds
+# (a new version in the job's commands) adds new gamers, not a new version of the gamers already written.
+# gamer_id is a bigint (8 B), not the logstor profile's uuid (16 B). c-s fills the clustering and payload columns
+# from the partition key, and with a uuid gamer_id as the whole partition key it wrote one and the same
+# featureset_id, version and 218 B payload under every gamer (EC run #4 stored 14 GB per node where run #3 stored
+# 156 GB). A bigint gamer_id gives every seed its own payload.
+# c-s builds gamer_id from one number drawn per seed (1..1e11 by default), and two seeds that draw the same number
+# write the same row. The wider gamer_id population below makes that rare at hundreds of millions of seeds.
+keyspace: app
+
+keyspace_definition: |
+  CREATE KEYSPACE IF NOT EXISTS app
+  WITH REPLICATION = {'class': 'NetworkTopologyStrategy', 'replication_factor': 3}
+  AND tablets = {'enabled': true};
+
+table: feature_versions
+
+table_definition: |
+  CREATE TABLE IF NOT EXISTS app.feature_versions (
+    gamer_id bigint,
+    featureset_id int,
+    version timeuuid,
+    payload blob,
+    PRIMARY KEY ((gamer_id), featureset_id, version)
+  ) WITH CLUSTERING ORDER BY (featureset_id ASC, version DESC) AND tablets = {'min_tablet_count': 512};
+
+columnspec:
+  - name: gamer_id
+    population: uniform(1..1000000000000000)
+  - name: featureset_id
+    population: uniform(1..200)
+  - name: payload
+    size: gaussian(900..1150,1024,50)
+
+insert:
+  partitions: fixed(1)
+  select: fixed(1)/1
+  batchtype: UNLOGGED
+
+queries:
+  write_row:
+    cql: INSERT INTO app.feature_versions (gamer_id, featureset_id, version, payload) VALUES (?, ?, ?, ?)
+    fields: samerow
+  read_row:
+    cql: SELECT payload FROM app.feature_versions WHERE gamer_id = ? AND featureset_id = ? LIMIT 1
+    fields: samerow

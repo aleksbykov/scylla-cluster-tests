@@ -1,0 +1,29 @@
+# EC baseline of logstor-feature-store-capacity.yaml. Add it after that file. The commands below are its 12 commands
+# with only the profile path changed, to data_dir/c-s_feature_store_ec_1k.yaml: the same seeds, payload sizes and
+# writes, on the schema regular Scylla would use (gamer_id the partition key, the feature set versions clustering
+# rows). Keep them in step with it. Every other job setting stays as in the logstor job.
+
+# No logstor on the EC nodes: 2 TB of preallocated logstor files per node would leave the EC data ~1.7 TB of the
+# 3,750 GB disk. The feature goes off with the store, because a node with the logstor feature on and a store of 0
+# does not start ("Disk size 0 must be greater than or equal to file size 33554432"). Lists replace, so [] drops
+# the logstor of enable_logstor.yaml; dicts merge, so the 0 overrides the 128000 of the logstor job and keeps the
+# other keys of append_scylla_yaml.
+experimental_features: []
+append_scylla_yaml:
+  logstor_disk_size_in_mb: 0
+
+prepare_write_cmd:
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(write_row=1)' no-warmup cl=ALL n=5000000 -mode cql3 native -rate threads=200 -pop seq=1..5000000"
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(write_row=1)' no-warmup cl=ALL n=5000000 -mode cql3 native -rate threads=200 -pop seq=5000001..10000000"
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(write_row=1)' no-warmup cl=ALL n=5000000 -mode cql3 native -rate threads=200 -pop seq=10000001..15000000"
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(write_row=1)' no-warmup cl=ALL n=5000000 -mode cql3 native -rate threads=200 -pop seq=15000001..20000000"
+
+stress_cmd_m:
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(read_row=1)' no-warmup cl=QUORUM duration=$duration -mode connectionsPerHost=8 cql3 native -rate 'threads=50 fixed=250/s' -pop 'dist=uniform(1..20000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(read_row=1)' no-warmup cl=QUORUM duration=$duration -mode connectionsPerHost=8 cql3 native -rate 'threads=50 fixed=250/s' -pop 'dist=uniform(1..20000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(read_row=1)' no-warmup cl=QUORUM duration=$duration -mode connectionsPerHost=8 cql3 native -rate 'threads=50 fixed=250/s' -pop 'dist=uniform(1..20000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(read_row=1)' no-warmup cl=QUORUM duration=$duration -mode connectionsPerHost=8 cql3 native -rate 'threads=50 fixed=250/s' -pop 'dist=uniform(1..20000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=55000000 -mode connectionsPerHost=8 cql3 native -rate 'threads=$threads $throttle' -pop 'dist=uniform($blk1000000000000..$blk1999999999999)'"
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=55000000 -mode connectionsPerHost=8 cql3 native -rate 'threads=$threads $throttle' -pop 'dist=uniform($blk2000000000000..$blk2999999999999)'"
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=55000000 -mode connectionsPerHost=8 cql3 native -rate 'threads=$threads $throttle' -pop 'dist=uniform($blk3000000000000..$blk3999999999999)'"
+  - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=55000000 -mode connectionsPerHost=8 cql3 native -rate 'threads=$threads $throttle' -pop 'dist=uniform($blk4000000000000..$blk4999999999999)'"
