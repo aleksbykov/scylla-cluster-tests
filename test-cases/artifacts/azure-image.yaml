@@ -2,7 +2,7 @@ test_metadata:
   description: >-
     Artifacts validation test for the official ScyllaDB Azure x86_64 image: provisions a single
     Standard_L8s_v3 node from the published Scylla machine image and runs the artifact smoke
-    checks. Node addresses are made public because the test drives the Azure VM from an AWS runner.
+    checks. Verifies the image itself, not cluster behaviour, so no load and no nemesis.
   test_type: artifacts
   tier: sanity
   duration_class: short
@@ -31,6 +31,3 @@ n_monitor_nodes: 0
 nemesis_class_name: 'NoOpMonkey'
 test_duration: 60
 user_prefix: 'artifacts-azure-image'
-
-# since running from runner in AWS, we need the address to be publicly available
-intra_node_comm_public: true

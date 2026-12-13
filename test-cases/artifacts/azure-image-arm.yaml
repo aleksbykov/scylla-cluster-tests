@@ -34,6 +34,3 @@ n_monitor_nodes: 0
 nemesis_class_name: 'NoOpMonkey'
 test_duration: 60
 user_prefix: 'artifacts-azure-image-arm'
-
-# since running from runner in AWS, we need the address to be publicly available
-intra_node_comm_public: true
