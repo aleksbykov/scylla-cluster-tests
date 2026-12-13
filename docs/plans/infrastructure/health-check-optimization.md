@@ -2,7 +2,7 @@
 status: in_progress
 domain: framework
 created: 2026-01-11
-last_updated: 2026-12-06
+last_updated: 2026-12-13
 owner: fruch
 ---
 
@@ -44,8 +44,8 @@ This produces three distinct pain points:
 
 1. **Fixed delays dominate.** A node that will never agree within the gate
    burns its entire retry budget in `time.sleep`. Multiplied across nodes, this
-   accounts for essentially all of the reported two hours. *Built, PR pending*:
-   the short-circuit in Phase 4.
+   accounts for essentially all of the reported two hours. *Fixed*: the
+   short-circuit in Phase 4 makes one down node cost the gate one retry budget.
 2. **Transient lag is charged at the full rate.** The retry delay was flat, with
    no shorter first attempt. Gossip propagates schema roughly once a second, so
    a disagreement that resolves almost immediately still costs a full delay.
@@ -127,6 +127,10 @@ now checks the nodes concurrently, and so does
   15 s, over twelve attempts, instead of a flat 15 s over ten. Landed in
   [#16966](https://github.com/scylladb/scylla-cluster-tests/pull/16966)
   (Phase 4, first half).
+- **Short-circuit** — the first node that runs out of retries on a down node
+  settles it for the gate; later nodes report it without retrying. Landed in
+  [#17589](https://github.com/scylladb/scylla-cluster-tests/pull/17589)
+  ([SCT-1779](https://scylladb.atlassian.net/browse/SCT-1779), Phase 4, second half).
 
 Parallelism reduced wall-clock by roughly the worker count but did not remove
 the underlying waiting — the sleeps are now paid five at a time instead of one
@@ -186,8 +190,7 @@ questions were blocking review of the rest.
 
 ## Implementation Phases
 
-Phases 1, 2, 3 and 8 are complete, and so is Phase 8's fix. Phase 4 is half
-done: the backoff shipped; the short-circuit is built and its PR is pending.
+Phases 1, 2, 3, 4 and 8 are complete, and so is Phase 8's fix.
 
 **Order of the remaining work.** The healthy gate is now cheap, so the largest
 remaining gap is not cost but coverage: tests with more than one nemesis run
@@ -197,16 +200,11 @@ with no gate at all.
    parallel nemesis. Its dependency on Phase 4 is met: the backoff makes a
    transient disagreement cheap, and excluding the disrupted nodes removes the
    main expected source of a persistent one.
-2. **Phase 4, short-circuit** — built now, ahead of Phase 5, by decision
-   rather than after parallel-nemesis gates show retries. It only matters when
-   the gate is already failing, and the retry path has not fired in 6,679
-   samples. It changes the per-node retry, not the gate's nemesis condition
-   that Phase 5 changes.
-3. **Phase 6** — first measure the gate after the Phase 8 fix on 20 to 30
+2. **Phase 6** — first measure the gate after the Phase 8 fix on 20 to 30
    nodes, and with more workers. The worker count is already an option; build
    the modes only if a higher count does not make large-cluster gates cheap
    enough.
-4. **Phase 7** — after Phase 5, and after Phase 6 if it is built.
+3. **Phase 7** — after Phase 5, and after Phase 6 if it is built.
 5. **Sampling** ([SCT-1315](https://scylladb.atlassian.net/browse/SCT-1315)) —
    its own plan, last.
 
@@ -380,7 +378,7 @@ measured.
 
 ---
 
-### Phase 4: Backoff and cluster-level short-circuit — BACKOFF COMPLETE, SHORT-CIRCUIT BUILT
+### Phase 4: Backoff and cluster-level short-circuit — COMPLETE
 
 **Importance**: Important
 **Dependencies**: Phase 3
@@ -418,7 +416,10 @@ that retry wait at the same time, up to 50 of them. There the backoff shortens
 one wait per group of nodes, not one wait per node. Its gain on that path is
 not measured.
 
-**Short-circuit — built, PR pending.** Every node stops paying the retry budget
+**Short-circuit — shipped** in
+[#17589](https://github.com/scylladb/scylla-cluster-tests/pull/17589), ahead of
+Phase 5 by decision; its intent and spec are in
+[health-check-short-circuit/](health-check-short-circuit/spec.md). Every node stops paying the retry budget
 for the same cluster-wide condition. The nodes of one gate share a record of the
 nodes already confirmed down. A validation event about another node's state
 (not UN, missing from nodetool status or from gossip, or gossip and nodetool
@@ -453,9 +454,9 @@ about itself still pays its own budget, alongside the other workers.
 - [x] Both retrying call paths use the shared backoff
 - [x] The flat ten-by-fifteen-second retry constants are gone from both paths
 - [x] Unit tests cover the attempt count and the backoff timing
-- [ ] A cluster-wide condition costs one retry budget, not one per node
-- [ ] Gate still fails for conditions that do not clear, with the same events
-- [ ] Unit tests cover the short-circuit
+- [x] A cluster-wide condition costs one retry budget, not one per node
+- [x] Gate still fails for conditions that do not clear, with the same events
+- [x] Unit tests cover the short-circuit
 
 ---
 
