@@ -38,6 +38,8 @@ from sdcm.utils.version_utils import get_systemd_version
 
 # shared with customers, 14 days retention; used only by runs without SCT credentials
 PUBLIC_COREDUMP_BUCKET = "upload.scylladb.com"
+# keeps SCT cores in their own folder, apart from the customer and support uploads in that bucket
+PUBLIC_COREDUMP_PREFIX = "sct-sdcm"
 
 
 @dataclass
@@ -222,7 +224,7 @@ class CoredumpThreadBase(Thread):
             # runs that can't read the SCT KeyStore (local or bring-your-own credentials, or a KeyStore error) can't
             # sign, so they fall back to the public upload bucket, which takes anonymous uploads but keeps them 14 days
             self.log.warning("Can't sign a coredump upload URL (%s), uploading to %s", exc, PUBLIC_COREDUMP_BUCKET)
-            object_path = f"{PUBLIC_COREDUMP_BUCKET}/{blob_name}"
+            object_path = f"{PUBLIC_COREDUMP_BUCKET}/{PUBLIC_COREDUMP_PREFIX}/{blob_name}"
             put_url = f"https://{object_path}"
         self.log.info("Uploading coredump %s to gs://%s", coredump, object_path)
         # the signed URL is a write credential, so it goes to curl in a config file: a command line ends up in

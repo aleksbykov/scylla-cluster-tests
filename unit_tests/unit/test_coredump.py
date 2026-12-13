@@ -318,9 +318,12 @@ def test_upload_without_signed_url_falls_back_to_public_bucket(monkeypatch, erro
 
     thread._upload_coredump(core)
 
-    assert thread.sent_config == ['url = "https://upload.scylladb.com/core.scylla.1./core.scylla.1.zst"\n']
-    assert core.download_url == "https://storage.cloud.google.com/upload.scylladb.com/core.scylla.1./core.scylla.1.zst"
-    assert core.download_instructions.startswith("gsutil cp gs://upload.scylladb.com/core.scylla.1./")
+    assert thread.sent_config == ['url = "https://upload.scylladb.com/sct-sdcm/core.scylla.1./core.scylla.1.zst"\n']
+    assert (
+        core.download_url
+        == "https://storage.cloud.google.com/upload.scylladb.com/sct-sdcm/core.scylla.1./core.scylla.1.zst"
+    )
+    assert core.download_instructions.startswith("gsutil cp gs://upload.scylladb.com/sct-sdcm/core.scylla.1./")
 
 
 def test_signed_url_stays_out_of_the_command():
