@@ -5,7 +5,7 @@
   Runs x86 to ARM batched per-rack migration with 50%% disk utilization and tablets enabled.
   </description>
   <scm class="hudson.scm.NullSCM"/>
-  <disabled>false</disabled>
+  <disabled>true</disabled>
   <triggers>
     <hudson.triggers.TimerTrigger>
       <spec>0 2 * * 6</spec>

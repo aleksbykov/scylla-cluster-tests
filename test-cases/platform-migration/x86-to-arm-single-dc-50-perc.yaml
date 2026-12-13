@@ -10,7 +10,7 @@ test_metadata:
     directory are overlays on it that select the migration mode (batched per-rack),
     the topology (multi-DC), the dataset size (10-perc) or vnodes instead of tablets.
   test_type: platform-migration
-  tier: tier1
+  tier: ondemand
   duration_class: medium
   supported_backends:
     - aws

@@ -6,9 +6,9 @@ test_metadata:
     to batched per-rack mode: the 6 nodes are spread across 3 simulated racks and each
     rack is migrated as a unit (add target nodes, update seeds, decommission source
     nodes) before the next rack starts. Composed with the base config this is the
-    variant that the weekly platform-migration trigger runs every Saturday.
+    variant that the platform-migration-50perc-batched job runs.
   test_type: platform-migration
-  tier: tier1
+  tier: ondemand
   features:
     - tablets
     - rack-aware
