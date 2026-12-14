@@ -1,0 +1,5 @@
+# SCYLLADB-6474: SC mixed (50% reads, 50% writes) on a 1/1/1 cluster, LeaseGuard on, no preferred_rack.
+# List it last. Step 1 is throttled where P99 should be 10-15 ms, at the 3/1/1 job's 1,900 threads per loader:
+# 1/1/1 mixed had P99 read/write 14.26/12.28 ms at 300k and 15.49/13.15 ms at 450k, without leases
+# (Argus 78b52f4a). Steps 2-4 run unthrottled at 450, 500 and 600 threads per loader.
+perf_gradual_throttle_steps: {"mixed": [{"rate": "350000", "threads": 1900}, {"rate": "unthrottled", "threads": 450}, {"rate": "unthrottled", "threads": 500}, {"rate": "unthrottled", "threads": 600}]}

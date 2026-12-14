@@ -1,0 +1,7 @@
+# SCYLLADB-6474: SC write on a 1/1/1 cluster (3 x i8g.4xlarge, one node per simulated rack), LeaseGuard on,
+# no preferred_rack. List it last: it replaces the steps of the earlier files.
+# Step 1 is throttled where P99 should be 10-15 ms, at the 3/1/1 job's 1,500 threads per loader so the
+# rate is delivered: 1 KB writes on 1/1/1 had P99 9.08 ms at 150k and 30.47 ms unthrottled at 492k
+# (Argus 66401d21), and ~211k at P99 <= 10 ms (SCYLLADB-5737). Steps 2-4 run unthrottled at 450, 500
+# and 600 threads per loader.
+perf_gradual_throttle_steps: {"write": [{"rate": "250000", "threads": 1500}, {"rate": "unthrottled", "threads": 450}, {"rate": "unthrottled", "threads": 500}, {"rate": "unthrottled", "threads": 600}]}

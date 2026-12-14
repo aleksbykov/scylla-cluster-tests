@@ -1,0 +1,13 @@
+# SCYLLADB-6474: SC write on a 1/1/1 cluster, LeaseGuard on, preferred_rack = RACK0. The RACK0 node leads
+# every tablet, so it coordinates and applies every write. List it last: it replaces the prepare file's
+# keyspace and the steps of the earlier files.
+# Step 1 is throttled where P99 should be 10-15 ms, at 1,500 threads per loader. On 3/1/1 a RACK0 node
+# coordinated 232k/s at 82% CPU and a RACK1 node applied 697k/s at 84% (SCYLLADB-6474), so one node doing
+# both saturates near 280k. Steps 2-4 run unthrottled at 450, 500 and 600 threads per loader.
+n_db_nodes: 3
+simulated_racks: 3
+n_db_nodes_per_rack: [1, 1, 1]
+rack_aware_loader: false
+
+pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND consistency = 'global' AND tablets = {'enabled': true} AND preferred_rack = {'us-east-1': 'RACK0'};"]
+perf_gradual_throttle_steps: {"write": [{"rate": "180000", "threads": 1500}, {"rate": "unthrottled", "threads": 450}, {"rate": "unthrottled", "threads": 500}, {"rate": "unthrottled", "threads": 600}]}
