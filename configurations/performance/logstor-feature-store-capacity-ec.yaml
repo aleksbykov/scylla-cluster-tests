@@ -7,10 +7,12 @@
 # 3,750 GB disk. The feature goes off with the store, because a node with the logstor feature on and a store of 0
 # does not start ("Disk size 0 must be greater than or equal to file size 33554432"). Lists replace, so [] drops
 # the logstor of enable_logstor.yaml; dicts merge, so the 0 overrides the 128000 of the logstor job and keeps the
-# other keys of append_scylla_yaml.
+# other keys of append_scylla_yaml. The 0 of memtable_flush_static_shares puts back the default memtable flush
+# controller, which the logstor job replaces with 300 static shares for the logstor separator.
 experimental_features: []
 append_scylla_yaml:
   logstor_disk_size_in_mb: 0
+  memtable_flush_static_shares: 0
 
 prepare_write_cmd:
   - "cassandra-stress user profile=/tmp/c-s_feature_store_ec_1k.yaml 'ops(write_row=1)' no-warmup cl=ALL n=5000000 -mode cql3 native -rate threads=200 -pop seq=1..5000000"

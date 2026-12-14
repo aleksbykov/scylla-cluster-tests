@@ -17,8 +17,13 @@ post_prepare_cql_cmds: ["ALTER TABLE app.feature_versions WITH speculative_retry
 # Per shard. 15 shards x 128000 MiB ~ 2 TB per node, 54% of the 3,750 GB NVMe. 1.14 B records of 1,353.5 B take
 # ~1.54 TB, ~77% of the store, under the 90% of logstor_critical_disk_utilization_level, at which logstor rejects
 # writes that add rows. The other logstor keys of enable_logstor.yaml stay, because dicts merge.
+# memtable_flush_static_shares: the logstor separator runs in the memtable scheduling group, whose controller follows
+# memtable dirty memory only. Logstor makes none, so the group sat at 1 share against 1,000 for sl:default, the
+# separator starved on a few shards at max speed and their replicas timed out writes (SCYLLADB-5768, not fixed on
+# master). 300 static shares give the separator ~23% of a busy shard; it used 9-13% at max speed on 2026-12-11.
 append_scylla_yaml:
   logstor_disk_size_in_mb: 128000
+  memtable_flush_static_shares: 300
 
 # The base yaml's warm-up reads keyspace1.standard1, which this job does not create.
 stress_cmd_cache_warmup: []
