@@ -169,8 +169,9 @@ def test_decommission_interrupted_rebuilds_target_node(runner, parallel_object, 
         sub_cmd="decommission", timeout=700, warning_event_on_exception=(Exception,), long_running=True, retry=0
     )
     runner.reboot_node.assert_called_once_with(target_node=target_node, **HARD_REBOOT)
-    assert parallel_object.timeouts == [4300]
-    assert decommission_monitoring.call_args.kwargs["timeout"] == 4300
+    # nodetool timeout (pattern timeout + 600) plus 3 hours for the coordinator to finish the drain
+    assert parallel_object.timeouts == [11500]
+    assert decommission_monitoring.call_args.kwargs["timeout"] == 11500
     runner._add_and_init_new_cluster_nodes.assert_not_called()
     target_node.wait_node_fully_start.assert_called_once_with()
     runner.rebuild_or_repair.assert_called_once_with(target_node, "After decomission streaming")
@@ -350,8 +351,14 @@ def test_bootstrap_aborted_restarted_and_node_decommissioned(runner, new_node, a
     target_node = runner.target_node
     new_node.db_up.return_value = True
     target_node.raft.is_cluster_topology_consistent.return_value = True
+    runner.cluster.get_nodes_up_and_normal.return_value = [target_node, new_node]
 
     BootstrapStreamingErrorNemesis(runner).disrupt()
+
+    # The node being decommissioned can't be the verification node
+    runner.node_allocator.run_nemesis.assert_called_once_with(
+        nemesis_label="BootstrapStreaminError", node_list=[target_node]
+    )
 
     runner.cluster.add_nodes.assert_called_once_with(
         count=1, dc_idx=0, enable_auto_bootstrap=True, rack="rack1", disruption_name="StreamingErr-deadbeef"

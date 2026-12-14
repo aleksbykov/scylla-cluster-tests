@@ -147,7 +147,9 @@ class DecommissionStreamingErrMonkey(NemesisBaseClass):
         self.runner.log.debug("Reboot node after log message: '%s'", terminate_pattern.log_message)
 
         nodetool_decommission_timeout = terminate_pattern.timeout + 600
-        full_operations_timeout = nodetool_decommission_timeout + 3600
+        # The coordinator keeps draining the node after a reboot or a nodetool timeout. Tablet drains
+        # were seen to finish up to 2h43m after nodetool gave up, so wait up to 3 hours more.
+        full_operations_timeout = nodetool_decommission_timeout + 10800
 
         log_follower = target_node.follow_system_log(patterns=[terminate_pattern.log_message])
         trigger = partial(
@@ -312,9 +314,11 @@ class BootstrapStreamingErrorNemesis(NemesisBaseClass):
             time.sleep(300)
             runner.log.info("Decommission added node")
             decommission_timeout = 7200
+            # The verification node must outlive the decommission: never pick the node being removed
+            un_nodes = [node for node in runner.cluster.get_nodes_up_and_normal() if node is not new_node]
             with (
                 runner.node_allocator.run_nemesis(
-                    nemesis_label="BootstrapStreaminError", node_list=runner.cluster.get_nodes_up_and_normal()
+                    nemesis_label="BootstrapStreaminError", node_list=un_nodes
                 ) as verification_node,
                 FailedDecommissionOperationMonitoring(
                     target_node=new_node, verification_node=verification_node, timeout=decommission_timeout + 100
