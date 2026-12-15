@@ -237,9 +237,16 @@ class CommonConfigMixin(BaseModel):
         "in RACK1 and RACK2. Works only on the aws backend with db_type `scylla`, with `simulated_racks` > 1, one "
         "availability zone, one region and no zero-token nodes; the list needs one entry per simulated rack, "
         "each at least 1, and its entries must add up to `n_db_nodes`. "
-        "Any other combination fails the configuration check. Loaders and monitors stay round-robin over the "
-        "racks. Adding DB nodes later (grow) without an explicit rack is unsupported. "
+        "Any other combination fails the configuration check. Loaders follow `loaders_rack`, monitors stay "
+        "round-robin over the racks. Adding DB nodes later (grow) without an explicit rack is unsupported. "
         "Default: empty, which spreads DB nodes round-robin over the racks.",
+    )
+    loaders_rack: int | None = SctField(
+        description="Simulated rack index every loader goes to: `0` puts all loaders in RACK0. With "
+        "`rack_aware_loader` each loader then sends its requests to the DB nodes of that rack. Works only on the "
+        "aws backend, with `simulated_racks` > 1 and one availability zone; the index must be below "
+        "`simulated_racks`. Any other combination fails the configuration check. Default: unset, which spreads "
+        "loaders round-robin over the racks.",
     )
     n_db_zero_token_nodes: IntOrList = SctField(
         description="Number of zero token nodes in cluster. Value should be set as [0, 1, 1] "

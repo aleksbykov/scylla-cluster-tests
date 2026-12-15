@@ -283,6 +283,7 @@ stress_step_duration: '15m'
 simulated_regions: 0
 simulated_racks: 3
 n_db_nodes_per_rack: []
+loaders_rack: null
 rack_aware_loader: false
 use_dns_names: false
 

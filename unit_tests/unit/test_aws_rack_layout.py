@@ -26,7 +26,7 @@ import pytest
 from sdcm.cluster_aws import AWSCluster, LoaderSetAWS, ScyllaAWSCluster
 
 
-def _cluster(cls, layout):
+def _cluster(cls, layout, loaders_rack=None):
     """A stand-in `cls` cluster on 3 simulated racks in one zone, with the DB rack layout `layout`."""
     cluster = MagicMock(spec=cls)
     cluster.params = {
@@ -34,6 +34,7 @@ def _cluster(cls, layout):
         "simulated_racks": 3,
         "ip_ssh_connections": "private",
         "n_db_nodes_per_rack": layout,
+        "loaders_rack": loaders_rack,
     }
     cluster.racks_count = 3
     cluster.nodes = []
@@ -81,3 +82,11 @@ def test_db_layout_rejects_a_node_count_other_than_its_total():
 
 def test_explicit_rack_bypasses_the_db_layout():
     assert _racks_of_new_nodes(_cluster(ScyllaAWSCluster, layout=[3, 1, 1]), count=1, rack=2) == [2]
+
+
+def test_loaders_rack_puts_every_loader_in_one_rack():
+    assert _racks_of_new_nodes(_cluster(LoaderSetAWS, layout=[], loaders_rack=0), count=6) == [0] * 6
+
+
+def test_loaders_rack_leaves_db_nodes_round_robin():
+    assert _racks_of_new_nodes(_cluster(ScyllaAWSCluster, layout=[], loaders_rack=0), count=3) == [0, 1, 2]

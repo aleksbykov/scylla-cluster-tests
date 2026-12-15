@@ -1943,6 +1943,7 @@ class SCTConfiguration(*CONFIG_GROUPS):
         self._check_version_supplied(backend)
         self._check_per_backend_required_values(backend)
         self._validate_n_db_nodes_per_rack()
+        self._validate_loaders_rack()
         if backend in ("aws", "gce") and db_type != "cloud_scylla" and (self.get("simulated_regions") or 0) < 2:
             self._check_multi_region_params(backend)
         if backend == "xcloud":
@@ -2478,6 +2479,25 @@ class SCTConfiguration(*CONFIG_GROUPS):
         else:
             return
         raise ValueError(f"n_db_nodes_per_rack={layout} {problem}")
+
+    def _validate_loaders_rack(self) -> None:
+        """Reject a loader rack the cluster would not place as written, instead of silently ignoring it."""
+        if (rack := self.get("loaders_rack")) is None:
+            return
+        backend = self.get("cluster_backend")
+        racks = self.get("simulated_racks")
+        zones = self.get("availability_zone")
+        if backend != "aws":
+            problem = f"works only on the aws backend, but cluster_backend is {backend!r}"
+        elif racks <= 1:
+            problem = f"needs simulated_racks > 1, but simulated_racks is {racks}"
+        elif zones and len(zones.split(",")) != 1:
+            problem = f"needs one availability zone, but availability_zone is {zones!r}"
+        elif not 0 <= rack < racks:
+            problem = f"must be from 0 to {racks - 1}, as simulated_racks is {racks}"
+        else:
+            return
+        raise ValueError(f"loaders_rack={rack} {problem}")
 
     def _validate_placement_group_required_values(self):
         if self.get("use_placement_group"):

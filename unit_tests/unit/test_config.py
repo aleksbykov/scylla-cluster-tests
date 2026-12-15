@@ -426,6 +426,28 @@ def test_at_20_rejects_layout_on_a_non_aws_backend(monkeypatch):
     sct_config.SCTConfiguration().verify_configuration()
 
 
+@pytest.mark.parametrize(
+    ("racks", "loaders_rack", "error"),
+    [
+        ("3", "0", None),
+        ("3", "2", None),
+        ("3", "3", r"loaders_rack=3 must be from 0 to 2, as simulated_racks is 3"),
+        ("1", "0", r"loaders_rack=0 needs simulated_racks > 1, but simulated_racks is 1"),
+    ],
+)
+def test_loaders_rack_must_name_a_simulated_rack(monkeypatch, racks, loaders_rack, error):
+    _set_aws_rack_layout_base(monkeypatch)
+    monkeypatch.setenv("SCT_SIMULATED_RACKS", racks)
+    monkeypatch.setenv("SCT_LOADERS_RACK", loaders_rack)
+
+    conf = sct_config.SCTConfiguration()
+    if error:
+        with pytest.raises(ValueError, match=error):
+            conf.verify_configuration()
+    else:
+        conf.verify_configuration()
+
+
 def test_n_db_nodes_per_rack_requires_more_than_one_simulated_rack(monkeypatch):
     _set_aws_rack_layout_base(monkeypatch)
     monkeypatch.setenv("SCT_SIMULATED_RACKS", "1")

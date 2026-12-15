@@ -1487,6 +1487,12 @@ class LoaderSetAWS(cluster.BaseLoaderSet, AWSCluster):
             node_type=node_type,
         )
 
+    def _new_node_racks(self, count: int) -> list[int]:
+        """Racks of the new loaders: all in `loaders_rack` if set, else round-robin."""
+        if (rack := self.params.get("loaders_rack")) is None:
+            return super()._new_node_racks(count)
+        return [rack] * count
+
 
 class MonitorSetAWS(cluster.BaseMonitorSet, AWSCluster):
     def __init__(  # noqa: PLR0913

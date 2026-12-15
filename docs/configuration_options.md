@@ -28,11 +28,11 @@ concerns first, then one page per backend, then one per test type.
 
 ## Groups
 
-549 options across 29 groups.
+550 options across 29 groups.
 
 | Group | Options | What it covers |
 |---|---:|---|
-| [General and provisioning](configuration_options/general-and-provisioning.md) | 78 | Cluster topology, region/AZ placement, instance provisioning, credentials and test-level plumbing. Options here apply to every... |
+| [General and provisioning](configuration_options/general-and-provisioning.md) | 79 | Cluster topology, region/AZ placement, instance provisioning, credentials and test-level plumbing. Options here apply to every... |
 | [Scylla installation and configuration](configuration_options/scylla-installation-and-configuration.md) | 47 | Which Scylla to install and how it is configured: repos, versions, distro, `scylla.yaml`/command-line options, experimental... |
 | [Nemesis (chaos testing)](configuration_options/nemesis-chaos-testing.md) | 12 | Which disruptions run, how often, and how targets are selected. |
 | [Stress commands and load generation](configuration_options/stress-commands-and-load-generation.md) | 74 | The load applied to the cluster: stress tool command lines, loader-side settings and stress duration. **Which option belongs... |
@@ -321,6 +321,7 @@ concerns first, then one page per backend, then one per test type.
 | [`ldap_server_type`](configuration_options/scylla-installation-and-configuration.md#ldap_server_type) | `SCT_LDAP_SERVER_TYPE` | [Scylla installation and configuration](configuration_options/scylla-installation-and-configuration.md) |
 | [`loaders_private_ip`](configuration_options/baremetal-backend.md#loaders_private_ip) | `SCT_LOADERS_PRIVATE_IP` | [Baremetal backend](configuration_options/baremetal-backend.md) |
 | [`loaders_public_ip`](configuration_options/baremetal-backend.md#loaders_public_ip) | `SCT_LOADERS_PUBLIC_IP` | [Baremetal backend](configuration_options/baremetal-backend.md) |
+| [`loaders_rack`](configuration_options/general-and-provisioning.md#loaders_rack) | `SCT_LOADERS_RACK` | [General and provisioning](configuration_options/general-and-provisioning.md) |
 | [`logs_transport`](configuration_options/logs-diagnostics-and-teardown.md#logs_transport) | `SCT_LOGS_TRANSPORT` | [Logs, diagnostics and teardown](configuration_options/logs-diagnostics-and-teardown.md) |
 | [`manager_backup_restore_method`](configuration_options/scylla-manager.md#manager_backup_restore_method) | `SCT_MANAGER_BACKUP_RESTORE_METHOD` | [Scylla Manager](configuration_options/scylla-manager.md) |
 | [`manager_prometheus_port`](configuration_options/scylla-manager.md#manager_prometheus_port) | `SCT_MANAGER_PROMETHEUS_PORT` | [Scylla Manager](configuration_options/scylla-manager.md) |
