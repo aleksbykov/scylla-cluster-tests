@@ -11,6 +11,9 @@
 #
 # Copyright (c) 2022 ScyllaDB
 
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
 import pytest
 
 from sdcm.stress_thread import (
@@ -355,3 +358,34 @@ def test_extract_gemini_seed(gemini_cmd, expected_seed):
 )
 def test_docker_memory_opts(mem_total_kib, percent, expected):
     assert CassandraStressThread._docker_memory_opts(mem_total_kib, percent) == expected
+
+
+def _node_option(rack_aware: bool, multi_region: bool = False) -> str:
+    """The `-node` part CassandraStressThread builds for a single-DC loader in RACK0 over 3 racks of one DB node each."""
+    nodes = [SimpleNamespace(cql_address=f"10.0.0.{i}") for i in range(3)]
+    loader_set = MagicMock()
+    loader_set.test_config.MULTI_REGION = multi_region
+    loader_set.get_datacenter_name_per_region.return_value = {"us-east-1": "us-east-1"}
+    loader_set.get_rack_names_per_datacenter_and_rack_idx.return_value = {
+        ("us-east-1", str(i)): f"RACK{i}" for i in range(3)
+    }
+    loader_set.get_rack_names_per_datacenter_from_rack_mapping.return_value = {"us-east-1": ["RACK0", "RACK1", "RACK2"]}
+    loader_set.get_nodes_per_datacenter_and_rack_idx.return_value = {("us-east-1", "0"): nodes[:1]}
+    thread = SimpleNamespace(
+        node_list=nodes,
+        loader_set=loader_set,
+        is_driver_4x=False,
+        params={"rack_aware_loader": rack_aware},
+        _get_available_suboptions=lambda _runner, _option: ["datacenter", "rack"],
+    )
+    loader = SimpleNamespace(region="us-east-1", rack=0)
+    return CassandraStressThread.adjust_cmd_node_option(thread, "write", loader, cmd_runner=None)
+
+
+def test_rack_aware_node_option_names_the_datacenter_with_the_rack():
+    # cql-stress rejects `rack=` without `datacenter=`, also with one datacenter
+    assert _node_option(rack_aware=True) == "write -node datacenter=us-east-1 rack=RACK0 10.0.0.0"
+
+
+def test_node_option_without_rack_awareness_stays_a_plain_node_list():
+    assert _node_option(rack_aware=False) == "write -node 10.0.0.0,10.0.0.1,10.0.0.2"

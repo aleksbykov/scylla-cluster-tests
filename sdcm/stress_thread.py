@@ -188,7 +188,23 @@ class CassandraStressThread(DockerBasedStressThread):
     def adjust_cmd_node_option(self, stress_cmd, loader, cmd_runner):
         if self.node_list and "-node" not in stress_cmd:
             stress_cmd += " -node "
-            if self.loader_set.test_config.MULTI_REGION or self.is_driver_4x:
+            node_list = self.node_list
+            rack_option = ""
+            if self.params.get("rack_aware_loader"):
+                # if there are multiple rack/AZs configured, we'll try to configue c-s to pin to them
+                rack_names = self.loader_set.get_rack_names_per_datacenter_and_rack_idx(db_nodes=self.node_list)
+                by_region_rack_names = self.loader_set.get_rack_names_per_datacenter_from_rack_mapping(rack_names)
+                if any(
+                    len(racks) > 1 for racks in by_region_rack_names.values()
+                ) and "rack" in self._get_available_suboptions(cmd_runner, "-node"):
+                    if loader_rack := rack_names.get((str(loader.region), str(loader.rack))):
+                        rack_option = f"rack={loader_rack} "
+                        node_list = self.loader_set.get_nodes_per_datacenter_and_rack_idx(db_nodes=self.node_list).get(
+                            (str(loader.region), str(loader.rack))
+                        )
+
+            # A rack preference needs its datacenter too: cql-stress rejects `rack=` without `datacenter=`.
+            if self.loader_set.test_config.MULTI_REGION or self.is_driver_4x or rack_option:
                 # The datacenter name can be received from "nodetool status" output. It's possible for DB nodes only,
                 # not for loader nodes. So call next function for DB nodes
                 datacenter_name_per_region = self.loader_set.get_datacenter_name_per_region(db_nodes=self.node_list)
@@ -200,20 +216,7 @@ class CassandraStressThread(DockerBasedStressThread):
                         loader.region,
                         datacenter_name_per_region,
                     )
-
-            node_list = self.node_list
-            if self.params.get("rack_aware_loader"):
-                # if there are multiple rack/AZs configured, we'll try to configue c-s to pin to them
-                rack_names = self.loader_set.get_rack_names_per_datacenter_and_rack_idx(db_nodes=self.node_list)
-                by_region_rack_names = self.loader_set.get_rack_names_per_datacenter_from_rack_mapping(rack_names)
-                if any(
-                    len(racks) > 1 for racks in by_region_rack_names.values()
-                ) and "rack" in self._get_available_suboptions(cmd_runner, "-node"):
-                    if loader_rack := rack_names.get((str(loader.region), str(loader.rack))):
-                        stress_cmd += f"rack={loader_rack} "
-                        node_list = self.loader_set.get_nodes_per_datacenter_and_rack_idx(db_nodes=self.node_list).get(
-                            (str(loader.region), str(loader.rack))
-                        )
+            stress_cmd += rack_option
 
             node_ip_list = [n.cql_address for n in node_list]
 
