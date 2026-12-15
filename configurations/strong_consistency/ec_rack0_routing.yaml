@@ -1,0 +1,10 @@
+# SCYLLADB-6474: EC counterpart of an SC preferred_rack = RACK0 job, for the SC vs EC comparison.
+# Every loader sits in RACK0 and is rack-aware, so each request goes to the replica of its tablet in RACK0,
+# the way SC with preferred_rack sends it to the tablet leader in RACK0. The keyspace keeps one replica per
+# rack (a rack list), so every tablet has exactly one RACK0 replica. CL stays QUORUM, as in the SC jobs.
+# List it last, after the SC job's files: it replaces their keyspace (dropping consistency and
+# preferred_rack) and keeps their cluster layout and steps.
+rack_aware_loader: true
+loaders_rack: 0
+
+pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND tablets = {'enabled': true};"]

@@ -1,0 +1,15 @@
+#!groovy
+
+// trick from https://github.com/jenkinsci/workflow-cps-global-lib-plugin/pull/43
+def lib = library identifier: 'sct@snapshot', retriever: legacySCM(scm)
+
+// Manual only, for SCYLLADB-6474: EC mixed on a 3/1/1 cluster with every request sent to RACK0
+// (rack-aware loaders in RACK0), the EC counterpart of the SC preferred_rack job
+perfRegressionParallelPipeline(
+    backend: "aws",
+    region: "us-east-1",
+    provision_type: 'on_demand',
+    test_name: "performance_regression_gradual_grow_throughput.PerformanceRegressionPredefinedStepsTest",
+    test_config: '''["test-cases/performance/perf-regression-predefined-throughput-steps.yaml", "configurations/performance/cassandra_stress_gradual_load_steps_strong_consistency.yaml", "configurations/disable_kms.yaml", "configurations/disable_speculative_retry.yaml", "configurations/performance/latency-decorator-error-thresholds-steps-ent-tablets.yaml", "configurations/strong_consistency/enable_commitlog_sync_batch.yaml", "configurations/stress_images/cql-stress-leader-aware.yaml", "configurations/strong_consistency/prepare_cql_stress_mixed_ks_with_sc_1kpershard.yaml", "configurations/arm_instance_types/i8g_4xlarge.yaml", "configurations/strong_consistency/asymmetric_preferred_rack.yaml", "configurations/strong_consistency/ec_rack0_routing.yaml"]''',
+    sub_tests: ["test_mixed_gradual_increase_load"],
+)
