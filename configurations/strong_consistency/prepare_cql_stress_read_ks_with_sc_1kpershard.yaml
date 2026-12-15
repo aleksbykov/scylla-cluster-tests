@@ -11,19 +11,19 @@ pre_create_keyspace: [
 # 45 initial tablets, one per shard (3 x i8g.4xlarge = 45 shards), so the Raft leaders can spread
 # at most one per shard. The table is pre-created with pow2_count false, otherwise Scylla rounds 45
 # up to 64; cql-stress creates standard1 with IF NOT EXISTS and no compression, so it keeps this one.
-# Prepare and cache warmup use QUORUM, not ALL. Prepare writes at 240k/s in total (6 x 40000/s),
-# about 80% of the SC i8g unthrottled write ceiling (~294k op/s at cl=QUORUM), so the 650M keys
-# load in ~45 min.
+# Prepare and cache warmup use QUORUM, not ALL. Prepare writes at 180k/s in total (6 x 30000/s), so
+# the 650M keys load in ~60 min. At 240k/s the commitlog ran out of free segments on a 1/1/1 LeaseGuard
+# run (Argus 3c3d926d) and writes stalled for 19 s, which failed every loader.
 n_loaders: 6
 perf_gradual_throttle_steps: {"read": ['unthrottled']}
 
 prepare_write_cmd: [
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=40000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=1..108333334",
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=40000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=108333335..216666668",
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=40000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=216666669..325000002",
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=40000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=325000003..433333336",
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=40000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=433333337..541666670",
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=40000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=541666671..650000004"
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=30000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=1..108333334",
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=30000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=108333335..216666668",
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=30000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=216666669..325000002",
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=30000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=325000003..433333336",
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=30000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=433333337..541666670",
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=400 throttle=30000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=541666671..650000004"
 ]
 
 stress_cmd_r: [

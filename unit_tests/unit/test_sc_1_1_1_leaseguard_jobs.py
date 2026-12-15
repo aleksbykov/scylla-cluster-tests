@@ -16,12 +16,12 @@ from sdcm.utils.lint.validator import resolve_pipeline_config
 PERF_DIR = get_sct_root_path() / "jenkins-pipelines/performance/branch-perf-v17/scylla-enterprise/perf-regression"
 # (workload, variant): (throttled rate, throttled threads, n_loaders)
 JOBS = {
-    ("write", "leaseguard"): ("250000", 1500, 6),
+    ("write", "leaseguard"): ("200000", 1500, 6),
     ("write", "leaseguard-preferred-rack"): ("180000", 1500, 6),
     ("read", "leaseguard"): ("750000", 620, 6),
-    ("read", "leaseguard-preferred-rack"): ("420000", 620, 6),
+    ("read", "leaseguard-preferred-rack"): ("530000", 620, 6),
     ("mixed", "leaseguard"): ("350000", 1900, 4),
-    ("mixed", "leaseguard-preferred-rack"): ("200000", 1900, 4),
+    ("mixed", "leaseguard-preferred-rack"): ("380000", 1900, 4),
 }
 
 
