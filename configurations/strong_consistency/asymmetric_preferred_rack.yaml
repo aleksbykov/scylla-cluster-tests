@@ -6,7 +6,8 @@
 # preferred rack, so a wrong rack goes unnoticed; a wrong DC fails CREATE KEYSPACE.
 # List this file after the job's prepare file: a later file replaces pre_create_keyspace, so the
 # prepare file's replication_factor keyspace would win otherwise.
-# No tablet count and no table: Scylla picks its default tablet count, and cql-stress creates standard1.
+# 256 tablets. standard1 is pre-created here, because 6 cql-stress processes creating it at once on 5 nodes
+# exceeded cql-stress's 5 s client timeout (Argus 5c99a25e, 33bcab6e).
 # The loaders are not rack-aware: in this single-DC setup SCT would pass cql-stress rack= without
 # datacenter=, which cql-stress rejects.
 n_db_nodes: 5
@@ -14,4 +15,7 @@ simulated_racks: 3
 n_db_nodes_per_rack: [3, 1, 1]
 rack_aware_loader: false
 
-pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND consistency = 'global' AND tablets = {'enabled': true, 'initial': 256} AND preferred_rack = {'us-east-1': 'RACK0'};"]
+pre_create_keyspace: [
+  "CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND consistency = 'global' AND tablets = {'enabled': true, 'initial': 256} AND preferred_rack = {'us-east-1': 'RACK0'};",
+  "CREATE TABLE IF NOT EXISTS keyspace1.standard1 (key blob PRIMARY KEY, \"C0\" blob) WITH compression = {};"
+]

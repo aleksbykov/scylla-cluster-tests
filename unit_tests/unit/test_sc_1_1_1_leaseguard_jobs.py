@@ -77,4 +77,4 @@ def test_job_resolves_to_its_1_1_1_setup(workload, variant):
         assert "preferred_rack" not in keyspace
     # 256 tablets in every job, and cql-stress creates the table
     assert "tablets = {'enabled': true, 'initial': 256}" in keyspace
-    assert len(config.get("pre_create_keyspace")) == 1
+    assert config.get("pre_create_keyspace")[1].startswith("CREATE TABLE IF NOT EXISTS keyspace1.standard1 ")
