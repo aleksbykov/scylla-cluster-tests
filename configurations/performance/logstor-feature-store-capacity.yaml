@@ -1,11 +1,23 @@
-# How many unique rows of about 1 KB a 3-node logstor cluster holds, and how fast it writes them: one row per
-# (gamer_id, featureset_id, version) key, payload gaussian(900..1150,1024,50) (data_dir/c-s_logstor_feature_store_1k.yaml).
-# Writes only add rows: no versions, no overwrites, no deletes. A 20 M-row preload gives the reads keys to read.
-# 4 rounds of 220 M new rows each bring the store to 900 M rows per node, 60% of logstor's index memory at the
-# 81.7 B per key measured on 2026-12-10, and 2 rounds of 120 M bring it to 1.14 B rows, about 76%. Rounds 1 and 3
-# write at max speed, rounds 2, 4, 5 and 6 at 250k, 400k, 500k and 600k writes/s under the 10 ms P99 limit.
-# Add it after enable_logstor.yaml to
-# test-cases/performance/perf-regression-predefined-throughput-steps.yaml, in place of logstor-gradual-mixed.yaml.
+# How many rows of about 1 KB a 3-node logstor cluster holds and how fast it writes them at max speed, while writes
+# land uniformly on a key space of 1.14 B keys, so more and more of them overwrite rows and, once the store runs out
+# of free segments, logstor compaction has to free them. One row per (gamer_id, featureset_id, version) key, payload
+# gaussian(900..1150,1024,50) (data_dir/c-s_logstor_feature_store_1k.yaml). Writes only, no reads, and every round
+# runs at max speed: the job measures capacity and write throughput, not latency at fixed rates.
+# - Preload: seeds 1..20 M, at CL=ALL. The mixed harness always preloads; the preload also creates the table that
+#   post_prepare_cql_cmds alters.
+# - unthrottled_1..6: 560 M writes each, every one a seed drawn uniformly from 1..1,140 M. The draws of two c-s runs
+#   are independent, so after n draws the table holds 20 M + 1,120 M x (1 - e^(-n / 1,140 M)) keys, never more than
+#   1.14 B: the fill of the 2026-12-11 and 2026-12-15 runs, whose index memory was measured.
+#   | step          | draws so far | keys    | new keys | overwrites | records written  | live |
+#   | unthrottled_1 | 0.56 B       | 455 M   | 435 M    | 22%        | 22% of the store | 17%  |
+#   | unthrottled_2 | 1.12 B       | 721 M   | 266 M    | 53%        | 43%              | 27%  |
+#   | unthrottled_3 | 1.68 B       | 883 M   | 163 M    | 71%        | 64%              | 33%  |
+#   | unthrottled_4 | 2.24 B       | 983 M   | 100 M    | 82%        | 85%              | 37%  |
+#   | unthrottled_5 | 2.80 B       | 1,044 M | 61 M     | 89%        | 106%             | 39%  |
+#   | unthrottled_6 | 3.36 B       | 1,081 M | 37 M     | 93%        | 127%             | 41%  |
+#   Records written counts every record, dead ones included, at 1,365 B of store per record (the 1,353.5 B record
+#   plus padding), measured on 2026-12-11.
+# Add it after enable_logstor.yaml to test-cases/performance/perf-regression-predefined-throughput-steps.yaml.
 # The EC job adds logstor-feature-store-capacity-ec.yaml after this file.
 
 perf_stress_keyspace: app
@@ -14,72 +26,87 @@ perf_stress_table: feature_versions
 # Replaces the list of disable_speculative_retry.yaml, which names only tables this job does not create.
 post_prepare_cql_cmds: ["ALTER TABLE app.feature_versions WITH speculative_retry = 'NONE'"]
 
-# Per shard. 15 shards x 128000 MiB ~ 2 TB per node, 54% of the 3,750 GB NVMe. 1.14 B records of 1,353.5 B take
-# ~1.54 TB, ~77% of the store, under the 90% of logstor_critical_disk_utilization_level, at which logstor rejects
-# writes that add rows. The other logstor keys of enable_logstor.yaml stay, because dicts merge.
+# 10 loaders, one write command each, and 900 connections per shard. The 4.x driver of c-s opens
+# ceil(connectionsPerHost / shards) connections to each shard of each node (ChannelPool, java-driver-core 4.19.0.1):
+# 1350 / 15 = 90 per c-s process, 10 x 90 = 900 per shard, 13,500 per node. Runs before had 8 connections per shard
+# (8 c-s processes at connectionsPerHost=8, measured 8-9 per shard on 2026-12-11 and 2026-12-15).
+n_loaders: 10
+
+# logstor_disk_size_in_mb is per shard: the store takes the whole disk, as the LSM data of the EC job may.
+# - /var/lib/scylla on i8g.4xlarge: XFS of 3,748,168,884,224 B (node_filesystem_size_bytes, 2026-12-11 and
+#   2026-12-15, every node). Everything but the store took 4.8-5.0 GB there (commitlog, system tables, XFS).
+# - At 98% of the file system in use (critical_disk_utilization_level), Scylla rejects writes to every user table,
+#   logstor tables included (database::do_apply). The store is preallocated, so it counts in full from the start.
+# - 15 x 230816 MiB = 3,630 GB, 96.86% of the file system; with the 5 GB, 97.0%. That leaves 37.8 GB under 98% for
+#   the commitlog (0.3 GB on 2026-12-15) and system tables; SCT runs with hinted_handoff disabled, and the runs wrote
+#   no hints. One more 32 MiB file per shard would pass 97.0%.
+# - 27.7 M segments of 128 KiB x 72 B: 2.0 GB of memory for the segment descriptors, 0.9 GB more than the 2 TB
+#   store took (scylla_memory_logstor_bytes 1,131,479,040 B per node before the first write, 2026-12-15).
+# - logstor_format_on_startup writes the 3,630 GB with zeros at startup: ~18 min, the nodes in parallel, at the
+#   3.3 GB/s measured. Node setup waits up to 3600 s for CQL (node_startup); the 9 min of 2026-12-15 passed.
+# - Live data stays under 41% of the store, far below the 90% of logstor_critical_disk_utilization_level.
+# The other logstor keys of enable_logstor.yaml stay, because dicts merge.
 # memtable_flush_static_shares: the logstor separator runs in the memtable scheduling group, whose controller follows
 # memtable dirty memory only. Logstor makes none, so the group sat at 1 share against 1,000 for sl:default, the
 # separator starved on a few shards at max speed and their replicas timed out writes (SCYLLADB-5768, not fixed on
-# master). 300 static shares give the separator ~23% of a busy shard; it used 9-13% at max speed on 2026-12-11.
+# master). With 300 static shares the 2026-12-15 run timed out no writes.
 append_scylla_yaml:
-  logstor_disk_size_in_mb: 128000
+  logstor_disk_size_in_mb: 230816
   memtable_flush_static_shares: 300
 
 # The base yaml's warm-up reads keyspace1.standard1, which this job does not create.
 stress_cmd_cache_warmup: []
 
-# Seeds 1..20 M, written in order at CL=ALL, so every replica holds every key the reads ask for.
 prepare_write_cmd:
   - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=ALL n=5000000 -mode cql3 native -rate threads=200 -pop seq=1..5000000"
   - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=ALL n=5000000 -mode cql3 native -rate threads=200 -pop seq=5000001..10000000"
   - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=ALL n=5000000 -mode cql3 native -rate threads=200 -pop seq=10000001..15000000"
   - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=ALL n=5000000 -mode cql3 native -rate threads=200 -pop seq=15000001..20000000"
 
-# 4 read commands at 250 reads/s each (1,000/s in all, not divided by the harness), uniform over the preloaded seeds,
-# for the whole step. Then 4 write commands, one per loader, each writing the step's rows: 55 M in rounds 1-4
-# (220 M per round) and 30 M in rounds 5 and 6 (120 M per round).
-# A write command draws its seeds uniformly from its own range of 10^12 seeds, <blk><command><12 digits>, so no two
-# commands and no two rounds share a seed, even if c-s draws the same sequence in each run. Draws repeat a seed
-# about 55M^2 / (2 x 10^12) ~ 1,500 times per command, 0.003%, so the rows of a round are unique to within that.
-# A write command ends after its n writes; the reads end after the step's duration, which is the time the writes
-# should take at the step's rate (an estimate for the unthrottled rounds).
+# One command per loader, all ten the same: n=$rows writes of seeds drawn uniformly from 1..1,140 M.
 stress_cmd_m:
-  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(read_row=1)' no-warmup cl=QUORUM duration=$duration -mode connectionsPerHost=8 cql3 native -rate 'threads=50 fixed=250/s' -pop 'dist=uniform(1..20000000)'"
-  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(read_row=1)' no-warmup cl=QUORUM duration=$duration -mode connectionsPerHost=8 cql3 native -rate 'threads=50 fixed=250/s' -pop 'dist=uniform(1..20000000)'"
-  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(read_row=1)' no-warmup cl=QUORUM duration=$duration -mode connectionsPerHost=8 cql3 native -rate 'threads=50 fixed=250/s' -pop 'dist=uniform(1..20000000)'"
-  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(read_row=1)' no-warmup cl=QUORUM duration=$duration -mode connectionsPerHost=8 cql3 native -rate 'threads=50 fixed=250/s' -pop 'dist=uniform(1..20000000)'"
-  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=8 cql3 native -rate 'threads=$threads $throttle' -pop 'dist=uniform($blk1000000000000..$blk1999999999999)'"
-  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=8 cql3 native -rate 'threads=$threads $throttle' -pop 'dist=uniform($blk2000000000000..$blk2999999999999)'"
-  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=8 cql3 native -rate 'threads=$threads $throttle' -pop 'dist=uniform($blk3000000000000..$blk3999999999999)'"
-  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=8 cql3 native -rate 'threads=$threads $throttle' -pop 'dist=uniform($blk4000000000000..$blk4999999999999)'"
+  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=1350 cql3 native -rate threads=$threads -pop 'dist=uniform(1..1140000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=1350 cql3 native -rate threads=$threads -pop 'dist=uniform(1..1140000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=1350 cql3 native -rate threads=$threads -pop 'dist=uniform(1..1140000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=1350 cql3 native -rate threads=$threads -pop 'dist=uniform(1..1140000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=1350 cql3 native -rate threads=$threads -pop 'dist=uniform(1..1140000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=1350 cql3 native -rate threads=$threads -pop 'dist=uniform(1..1140000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=1350 cql3 native -rate threads=$threads -pop 'dist=uniform(1..1140000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=1350 cql3 native -rate threads=$threads -pop 'dist=uniform(1..1140000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=1350 cql3 native -rate threads=$threads -pop 'dist=uniform(1..1140000000)'"
+  - "cassandra-stress user profile=/tmp/c-s_logstor_feature_store_1k.yaml 'ops(write_row=1)' no-warmup cl=QUORUM n=$rows -mode connectionsPerHost=1350 cql3 native -rate threads=$threads -pop 'dist=uniform(1..1140000000)'"
 
-# 800 write threads per loader in every round: the max-speed rounds need them (run #6 of the slice job wrote at its
-# ceiling from about 355 threads), and the fixed-rate rounds need room for 400k writes/s at up to 10 ms.
-perf_gradual_threads: {mixed: 800}
+# 320 threads per loader, 3,200 in all: as many writes in flight as the 4 loaders x 800 threads of the runs before.
+# Every step takes them from here: a step with its own threads would be named <rate>_<threads>_threads, and the
+# latency limit keys below would miss it.
+perf_gradual_threads: {mixed: 320}
 perf_gradual_step_duration: {mixed: '15m'}
 
-# blk picks the seed ranges of the round. The rounds alternate, so each kind runs once at a low and once at a high
-# fill: max speed at 20 -> 240 M rows, 250k at 240 -> 460 M, max speed at 460 -> 680 M, 400k at 680 -> 900 M.
-# 500k (900 M -> 1.02 B) and 600k (1.02 -> 1.14 B) look for the 10 ms point: on 2026-12-10 both engines kept P99
-# under 2 ms at 400k, and their max speed was 598k-625k writes/s (EC) and 780k-790k (logstor). These two rounds
-# write 120 M rows each, about 4 and 3.3 minutes, because 220 M each would take logstor's index to 89% of memory
-# and its store to 90%, where it rejects writes.
-# On 2026-12-10 node 1 of logstor dropped replica writes at max speed but not at 250k or 400k; at 500k and 600k
-# watch scylla_logstor_write_failures, because QUORUM hides the drops from the job. wait_no_compactions is false
-# because the harness's compaction wait does not see logstor compaction, and would add at least 3 minutes to each
-# step of the EC job alone.
+# rows is per command: 10 x 56 M writes in each step. Logstor compaction takes only segments at most 10% live while
+# more than 6% of the store is free (twice logstor_compaction_space_floor, 0.03), and segments at most 50% live, up to
+# any, as the free space falls from 6% to 3%. The oldest segments get to 10% live only after ~2.62 B draws, so
+# compaction starts at 6% free, after ~2.48 B draws, in unthrottled_5; unthrottled_6 runs with compaction freeing
+# segments. The oldest segments are then 5-11% live, so compaction copies little.
+# Watch scylla_logstor_sm_compaction_bytes_written, scylla_logstor_sm_free_segments, scylla_logstor_write_failures
+# (QUORUM hides dropped replica writes), scylla_logstor_sm_live_record_count, which on a node equals the keys of the
+# table (RF 3 on 3 nodes), scylla_transport_current_connections, 900-901 per shard, and
+# scylla_database_total_writes_rejected_due_to_out_of_space_prevention, which must stay 0 (the 98% level).
+# wait_no_compactions is false because the harness's compaction wait does not see logstor compaction.
 perf_gradual_throttle_steps:
   mixed:
-    - {rate: 'unthrottled', duration: '10m', blk: 1, rows: 55000000, wait_no_compactions: false}
-    - {rate: '250000', duration: '15m', blk: 2, rows: 55000000, wait_no_compactions: false}
-    - {rate: 'unthrottled', duration: '10m', blk: 3, rows: 55000000, wait_no_compactions: false}
-    - {rate: '400000', duration: '10m', blk: 4, rows: 55000000, wait_no_compactions: false}
-    - {rate: '500000', duration: '4m', blk: 5, rows: 30000000, wait_no_compactions: false}
-    - {rate: '600000', duration: '4m', blk: 6, rows: 30000000, wait_no_compactions: false}
+    - {rate: unthrottled, rows: 56000000, wait_no_compactions: false}
+    - {rate: unthrottled, rows: 56000000, wait_no_compactions: false}
+    - {rate: unthrottled, rows: 56000000, wait_no_compactions: false}
+    - {rate: unthrottled, rows: 56000000, wait_no_compactions: false}
+    - {rate: unthrottled, rows: 56000000, wait_no_compactions: false}
+    - {rate: unthrottled, rows: 56000000, wait_no_compactions: false}
 
-# The max-speed rounds have no P99 limit. The fixed-rate rounds keep the default limit of 10 ms for P99 write
-# and P99 read. A key is the name the harness gives a step: its rate, numbered in run order when the rate repeats.
+# No step has a P99 limit. A key is the name the harness gives a step: its rate, numbered in run order.
 latency_decorator_error_thresholds:
   mixed:
     'unthrottled_1': {P99 write: {fixed_limit: null}, P99 read: {fixed_limit: null}}
     'unthrottled_2': {P99 write: {fixed_limit: null}, P99 read: {fixed_limit: null}}
+    'unthrottled_3': {P99 write: {fixed_limit: null}, P99 read: {fixed_limit: null}}
+    'unthrottled_4': {P99 write: {fixed_limit: null}, P99 read: {fixed_limit: null}}
+    'unthrottled_5': {P99 write: {fixed_limit: null}, P99 read: {fixed_limit: null}}
+    'unthrottled_6': {P99 write: {fixed_limit: null}, P99 read: {fixed_limit: null}}
