@@ -163,7 +163,8 @@ def test_at_8_clockbound_rc0_built_on_aarch64_db_nodes(workload):
 def test_at_13_mixed_load_as_in_its_reference():
     config = resolve_job("mixed")
 
-    assert config.get("n_loaders") == [4]
+    assert config.get("n_loaders") == [6]
+    assert len(config.get("stress_cmd_m")) == len(config.get("prepare_write_cmd")) == 6
     assert config.get("perf_gradual_threads")["mixed"] == [1900]
     assert config.get("perf_gradual_throttle_steps")["mixed"] == ["50000", "150000", "300000", "450000", "unthrottled"]
     assert config.get("perf_gradual_step_duration")["mixed"] == "30m"
