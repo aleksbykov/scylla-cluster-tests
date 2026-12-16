@@ -1,7 +1,8 @@
 # SCYLLADB-6474: SC mixed on a 1/1/1 cluster, LeaseGuard on, preferred_rack = RACK0. The RACK0 node leads
 # every tablet. List it last: it replaces the prepare file's keyspace and the steps of the earlier files.
-# Step 1 is throttled where P99 should be 10-15 ms, at 1,900 threads per loader: 200k gave P99 read/write
-# 4.88/8.71 ms, and unthrottled at 450 threads ran 404k at 8.9/12.57 ms (Argus e5897101).
+# Step 1 is throttled at 1,900 threads per loader, at ~85% of what the RACK0 node coordinates: with driver
+# 1.10 SC and EC (which runs these steps too) peaked at 366k-370k mixed op/s, and 380k was over capacity,
+# delivering 359k-367k with P99 of 60-97 s (Argus 9bc41e11, 755eda52).
 # Steps 2-4 run unthrottled at 450, 500 and 600 threads per loader.
 n_db_nodes: 3
 simulated_racks: 3
@@ -9,4 +10,4 @@ n_db_nodes_per_rack: [1, 1, 1]
 rack_aware_loader: false
 
 pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND consistency = 'global' AND tablets = {'enabled': true, 'initial': 256} AND preferred_rack = {'us-east-1': 'RACK0'};"]
-perf_gradual_throttle_steps: {"mixed": [{"rate": "380000", "threads": 1900}, {"rate": "unthrottled", "threads": 450}, {"rate": "unthrottled", "threads": 500}, {"rate": "unthrottled", "threads": 600}]}
+perf_gradual_throttle_steps: {"mixed": [{"rate": "320000", "threads": 1900}, {"rate": "unthrottled", "threads": 450}, {"rate": "unthrottled", "threads": 500}, {"rate": "unthrottled", "threads": 600}]}

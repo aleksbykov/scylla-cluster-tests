@@ -1,8 +1,9 @@
 # SCYLLADB-6474: SC read on a 1/1/1 cluster, LeaseGuard on, preferred_rack = RACK0. The RACK0 node leads
 # every tablet and serves every read. List it last: it replaces the prepare file's keyspace and the steps.
 # 256 tablets, as in prepare_cql_stress_read_ks_with_sc_1kpershard.yaml.
-# Step 1 is throttled where P99 should be 10-15 ms, at 620 threads per loader: 420k gave P99 4.01 ms and
-# unthrottled stayed at ~628k with P99 52-73 ms (Argus 6efe4f36), so 530k is ~85% of the ceiling. Steps 2-4 run unthrottled at 450, 500 and
+# Step 1 is throttled at 620 threads per loader, at ~85% of the lower ceiling of the two jobs that run these
+# steps: EC read to RACK0 peaked at 393k-404k and 530k was over capacity, delivering 395k with P99 of 454 s
+# (Argus c275bd3f); SC read with preferred_rack reached ~628k on driver 1.9 (Argus 6efe4f36). Steps 2-4 run unthrottled at 450, 500 and
 # 600 threads per loader.
 n_db_nodes: 3
 simulated_racks: 3
@@ -10,4 +11,4 @@ n_db_nodes_per_rack: [1, 1, 1]
 rack_aware_loader: false
 
 pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND consistency = 'global' AND tablets = {'enabled': true, 'initial': 256} AND preferred_rack = {'us-east-1': 'RACK0'};"]
-perf_gradual_throttle_steps: {"read": [{"rate": "530000", "threads": 620}, {"rate": "unthrottled", "threads": 450}, {"rate": "unthrottled", "threads": 500}, {"rate": "unthrottled", "threads": 600}]}
+perf_gradual_throttle_steps: {"read": [{"rate": "340000", "threads": 620}, {"rate": "unthrottled", "threads": 450}, {"rate": "unthrottled", "threads": 500}, {"rate": "unthrottled", "threads": 600}]}
