@@ -20,7 +20,7 @@ JOBS = {
     ("write", "leaseguard-preferred-rack"): ("180000", 1500, 6),
     ("read", "leaseguard"): ("750000", 620, 6),
     ("read", "leaseguard-preferred-rack"): ("340000", 620, 6),
-    ("mixed", "leaseguard"): ("350000", 1900, 6),
+    ("mixed", "leaseguard"): ("550000", 1900, 6),
     ("mixed", "leaseguard-preferred-rack"): ("320000", 1900, 6),
 }
 
