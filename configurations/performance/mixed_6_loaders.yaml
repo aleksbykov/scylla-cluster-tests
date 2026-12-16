@@ -2,32 +2,32 @@
 # List it after prepare_cql_stress_mixed_ks_with_sc_1kpershard.yaml: it replaces its 4-loader commands.
 # round_robin runs one command per loader, so each list has 6 entries over the same key ranges: the prepare
 # writes the same 650M keys at the same 150k/s in total (6 x 25,000/s), mixed and warmup cover the same 20M.
-# 250 connections per shard per loader, 1,500 per shard in total, as in the read jobs.
+# 167 connections per shard per loader, ~1,000 per shard in total, as in the write jobs.
 n_loaders: 6
 
 prepare_write_cmd: [
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=1..108333334",
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=108333335..216666668",
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=216666669..325000002",
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=325000003..433333336",
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=433333337..541666670",
-    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=250 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=541666671..650000004"
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=167 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=1..108333334",
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=167 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=108333335..216666668",
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=167 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=216666669..325000002",
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=167 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=325000003..433333336",
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=167 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=433333337..541666670",
+    "cql-stress-cassandra-stress write  cl=QUORUM n=108333334 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode connectionsPerShard=167 cql3 native -rate threads=50 throttle=25000/s -col 'size=FIXED(1024) n=FIXED(1)'  -pop seq=541666671..650000004"
 ]
 
 stress_cmd_m: [
-  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=1..3333334",
-  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=3333335..6666668",
-  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=6666669..10000001",
-  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=10000002..13333334",
-  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=13333335..16666667",
-  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=16666668..20000000"
+  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=1..3333334",
+  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=3333335..6666668",
+  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=6666669..10000001",
+  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=10000002..13333334",
+  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=13333335..16666667",
+  "cql-stress-cassandra-stress mixed cl=QUORUM duration=$duration -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads $throttle' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=16666668..20000000"
 ]
 
 stress_cmd_cache_warmup: [
-  "cql-stress-cassandra-stress read  cl=QUORUM n=3333334 -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=1..3333334",
-  "cql-stress-cassandra-stress read  cl=QUORUM n=3333334 -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=3333335..6666668",
-  "cql-stress-cassandra-stress read  cl=QUORUM n=3333333 -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=6666669..10000001",
-  "cql-stress-cassandra-stress read  cl=QUORUM n=3333333 -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=10000002..13333334",
-  "cql-stress-cassandra-stress read  cl=QUORUM n=3333333 -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=13333335..16666667",
-  "cql-stress-cassandra-stress read  cl=QUORUM n=3333333 -mode connectionsPerShard=250 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=16666668..20000000"
+  "cql-stress-cassandra-stress read  cl=QUORUM n=3333334 -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=1..3333334",
+  "cql-stress-cassandra-stress read  cl=QUORUM n=3333334 -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=3333335..6666668",
+  "cql-stress-cassandra-stress read  cl=QUORUM n=3333333 -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=6666669..10000001",
+  "cql-stress-cassandra-stress read  cl=QUORUM n=3333333 -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=10000002..13333334",
+  "cql-stress-cassandra-stress read  cl=QUORUM n=3333333 -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=13333335..16666667",
+  "cql-stress-cassandra-stress read  cl=QUORUM n=3333333 -mode connectionsPerShard=167 cql3 native -rate 'threads=$threads' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=16666668..20000000"
 ]
