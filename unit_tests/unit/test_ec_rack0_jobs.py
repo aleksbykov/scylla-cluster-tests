@@ -73,4 +73,4 @@ def test_ec_job_matches_its_sc_job_but_for_consistency(workload, ec, sc):
     assert ec_config.get(f"stress_cmd_{workload[0]}") == sc_config.get(f"stress_cmd_{workload[0]}")
     ec_ks, sc_ks = ec_config.get("pre_create_keyspace"), sc_config.get("pre_create_keyspace")
     assert len(ec_ks) == len(sc_ks)
-    assert ("'initial': 45" in ec_ks[0]) == ("'initial': 45" in sc_ks[0])
+    assert ("'initial'" in ec_ks[0]) == ("'initial'" in sc_ks[0])

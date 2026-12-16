@@ -1,7 +1,6 @@
 # SCYLLADB-6474: SC read on a 1/1/1 cluster, LeaseGuard on, preferred_rack = RACK0. The RACK0 node leads
 # every tablet and serves every read. List it last: it replaces the prepare file's keyspace and the steps.
-# 45 tablets as in prepare_cql_stress_read_ks_with_sc_1kpershard.yaml: the RACK0 node holds a replica of
-# each, 3 per shard, so its 45 leaders spread evenly over its 15 shards. pow2_count false keeps 45.
+# Scylla's default tablet count, as in prepare_cql_stress_read_ks_with_sc_1kpershard.yaml.
 # Step 1 is throttled where P99 should be 10-15 ms, at 620 threads per loader: 420k gave P99 4.01 ms and
 # unthrottled stayed at ~628k with P99 52-73 ms (Argus 6efe4f36), so 530k is ~85% of the ceiling. Steps 2-4 run unthrottled at 450, 500 and
 # 600 threads per loader.
@@ -10,8 +9,5 @@ simulated_racks: 3
 n_db_nodes_per_rack: [1, 1, 1]
 rack_aware_loader: false
 
-pre_create_keyspace: [
-  "CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND consistency = 'global' AND tablets = {'enabled': true, 'initial': 45} AND preferred_rack = {'us-east-1': 'RACK0'};",
-  "CREATE TABLE IF NOT EXISTS keyspace1.standard1 (key blob PRIMARY KEY, \"C0\" blob) WITH compression = {} AND tablets = {'pow2_count': false};"
-]
+pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND consistency = 'global' AND tablets = {'enabled': true} AND preferred_rack = {'us-east-1': 'RACK0'};"]
 perf_gradual_throttle_steps: {"read": [{"rate": "530000", "threads": 620}, {"rate": "unthrottled", "threads": 450}, {"rate": "unthrottled", "threads": 500}, {"rate": "unthrottled", "threads": 600}]}

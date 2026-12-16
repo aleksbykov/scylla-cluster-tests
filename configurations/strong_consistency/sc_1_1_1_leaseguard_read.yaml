@@ -1,5 +1,5 @@
-# SCYLLADB-6474: SC read on a 1/1/1 cluster, LeaseGuard on, no preferred_rack. The keyspace, the 45 tablets
-# and the table come from prepare_cql_stress_read_ks_with_sc_1kpershard.yaml. List it last.
+# SCYLLADB-6474: SC read on a 1/1/1 cluster, LeaseGuard on, no preferred_rack. The keyspace comes from
+# prepare_cql_stress_read_ks_with_sc_1kpershard.yaml. List it last.
 # Step 1 is throttled where P99 should be 10-15 ms, at the 3/1/1 job's 620 threads per loader: 1/1/1 with
 # leases read 938k (45 tablets) to 1.18M (256 tablets) unthrottled, with P99 set by the busiest leader shard
 # (SCYLLADB-5591). Steps 2-4 run unthrottled at 450, 500 and 600 threads per loader.

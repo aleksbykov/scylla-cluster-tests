@@ -1,9 +1,0 @@
-# SCYLLADB-6474: ec_rack0_routing.yaml for the 1/1/1 read job, which pre-creates its table with 45 tablets
-# (one per shard of the RACK0 node, pow2_count false keeps 45), as the SC read jobs do. List it last.
-rack_aware_loader: true
-loaders_rack: 0
-
-pre_create_keyspace: [
-  "CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND tablets = {'enabled': true, 'initial': 45};",
-  "CREATE TABLE IF NOT EXISTS keyspace1.standard1 (key blob PRIMARY KEY, \"C0\" blob) WITH compression = {} AND tablets = {'pow2_count': false};"
-]

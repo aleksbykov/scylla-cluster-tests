@@ -75,5 +75,6 @@ def test_job_resolves_to_its_1_1_1_setup(workload, variant):
         assert "preferred_rack = {'us-east-1': 'RACK0'}" in keyspace
     else:
         assert "preferred_rack" not in keyspace
-    # the read jobs keep the read job's 45 tablets and its pre-created table
-    assert ("'initial': 45" in keyspace) == (workload == "read")
+    # Scylla's default tablet count, and cql-stress creates the table
+    assert "'initial'" not in keyspace
+    assert len(config.get("pre_create_keyspace")) == 1
