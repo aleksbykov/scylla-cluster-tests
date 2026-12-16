@@ -7,4 +7,4 @@
 rack_aware_loader: true
 loaders_rack: 0
 
-pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND tablets = {'enabled': true};"]
+pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'us-east-1': ['RACK0', 'RACK1', 'RACK2']} AND tablets = {'enabled': true, 'initial': 256};"]

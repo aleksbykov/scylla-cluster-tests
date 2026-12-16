@@ -1,11 +1,11 @@
 prepare_stress_cmd: []
-pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'replication_factor': 3} and consistency = 'global' and tablets = {'enabled': true};"]
+pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'replication_factor': 3} and consistency = 'global' and tablets = {'enabled': true, 'initial': 256};"]
 
 # round_robin runs one command per loader: every command list below has exactly n_loaders entries.
 # Same loaders, read threads (perf_gradual_threads default, 620 x 6 = 3720 in flight), connections
 # (250 per shard per loader, 1500 in total) and key ranges as the EC read job: only the
 # consistency mode and the tablet layout differ.
-# Scylla's default tablet count; cql-stress creates standard1. With 45 tablets (one per shard) each tablet
+# 256 tablets, as in the write and mixed jobs; cql-stress creates standard1. With 45 tablets each tablet
 # took ~4k writes/s in the prepare, and a Raft follower more than 200 entries behind its leader needs a
 # snapshot transfer, which SC does not implement yet (SCYLLADB-2565): the prepare failed (Argus 95c67784).
 # Prepare and cache warmup use QUORUM, not ALL. Prepare writes at 180k/s in total (6 x 30000/s), so

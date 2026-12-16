@@ -232,7 +232,7 @@ def test_at_3_keyspace_is_a_global_rack_list_over_three_racks(workload):
         "'class': 'NetworkTopologyStrategy'",
         "'us-east-1': ['RACK0', 'RACK1', 'RACK2']",
         "consistency = 'global'",
-        "tablets = {'enabled': true}",
+        "tablets = {'enabled': true, 'initial': 256}",
     )
 
     assert len(statements) == 1
@@ -251,9 +251,9 @@ def test_at_4_preferred_rack_is_the_three_node_rack(workload):
 
 
 @pytest.mark.parametrize("workload", NEW_JOBS)
-def test_at_5_no_tablet_count_and_no_table_precreation(workload):
+def test_at_5_256_tablets_and_no_table_precreation(workload):
     statements = resolve_job(workload).get("pre_create_keyspace")
-    forbidden = ("initial", "min_tablet_count", "pow2_count", "CREATE TABLE")
+    forbidden = ("min_tablet_count", "pow2_count", "CREATE TABLE")
 
     assert len(statements) == 1
     assert [part for part in forbidden if part in statements[0]] == []

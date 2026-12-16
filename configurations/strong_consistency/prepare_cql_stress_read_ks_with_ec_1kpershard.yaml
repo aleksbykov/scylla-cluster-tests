@@ -1,5 +1,5 @@
 prepare_stress_cmd: []
-pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'replication_factor': 3} and tablets = {'enabled': true};"]
+pre_create_keyspace: ["CREATE KEYSPACE keyspace1 WITH replication = {'class': 'NetworkTopologyStrategy', 'replication_factor': 3} and tablets = {'enabled': true, 'initial': 256};"]
 
 # round_robin runs one command per loader: every command list below has exactly n_loaders entries.
 # Same 650M-key dataset and 20M-key read set as with 4 loaders, re-split into 6 ranges.
