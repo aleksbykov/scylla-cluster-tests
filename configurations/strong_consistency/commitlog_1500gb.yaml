@@ -1,0 +1,10 @@
+# SCYLLADB-6474: a workaround for the SC 3/1/1 write job, not a fix of SCYLLADB-2565.
+# Under the unthrottled write, a RACK1 or RACK2 follower that is more than 200 raft entries behind at a
+# snapshot is lost for good, since snapshot transfer is not implemented. Its raft log pins the oldest
+# commitlog segment of its shard, and segments are deleted strictly in order (scylladb#32275), so the
+# shard's 8 GB share filled in ~2 minutes and stalled. The groups that had lost their other follower then
+# lost quorum, and cql-stress stopped on write timeouts (Argus 138c0482).
+# 1.5 TB gives each of the 15 shards ~100 GB: ~25 minutes at that run's ~65 MB/s, more than the
+# 15-minute step. The default is the shard memory, 8 GB per shard on i8g.4xlarge.
+append_scylla_yaml:
+  commitlog_total_space_in_mb: 1536000

@@ -284,3 +284,14 @@ def test_at_2_topology_comes_from_one_shared_file():
 @pytest.mark.parametrize("workload", NEW_JOBS)
 def test_at_9_rack_aware_loader_off(workload):
     assert resolve_job(workload).get("rack_aware_loader") is False
+
+
+def test_at_25_only_the_write_job_has_the_1500_gb_commitlog():
+    """The write job's commitlog outlasts the 15-minute step after a lost follower pins a segment (SCYLLADB-2565)."""
+    yamls = {workload: resolve_job(workload).get("append_scylla_yaml") for workload in NEW_JOBS}
+
+    assert yamls["write"]["commitlog_total_space_in_mb"] == 1536000
+    # the overlay merges into scylla.yaml, it does not replace the settings of the other files
+    assert yamls["write"]["strong_consistency_enable_leases"] is True
+    assert yamls["write"]["commitlog_sync"] == "batch"
+    assert [w for w in ("read", "mixed") if "commitlog_total_space_in_mb" in yamls[w]] == []
